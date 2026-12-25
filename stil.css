@@ -1,0 +1,61 @@
+@font-face{font-family:Archivo;font-weight:400 700;src:url(schrift/archivo.woff2)}
+@font-face{font-family:Bowlby;src:url(schrift/bowlby.woff2)}
+/* Grundmaß 8 px: Abstände sind Vielfache davon, ein Radius für alle Flächen, eine linke Kante. */
+:root{--u:8px;--tinte:#161214;--papier:#fff7e8;--gelb:#ffc62e;--gelb2:#ffb000;--r:8px;--rand:24px;--strahlen:repeating-conic-gradient(var(--gelb) 0deg 7.5deg,var(--gelb2) 7.5deg 15deg)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--gelb);color:var(--tinte);font:400 17px/24px Archivo,Arial,sans-serif;-webkit-text-size-adjust:100%;overflow:hidden auto}
+body{min-height:100dvh;overflow:clip}
+body.strahl::before{content:"";position:fixed;z-index:-1;left:50%;top:45%;width:250vmax;height:250vmax;transform:translate(-50%,-50%);background:var(--strahlen)}
+main{max-width:432px;min-height:100dvh;margin:0 auto;padding:var(--rand);display:flex;flex-direction:column;gap:16px}
+[hidden]{display:none!important}
+h1{font:400 min(12.3vw,48px)/52px Bowlby,"Arial Black",sans-serif;letter-spacing:-.02em;margin-left:-3px}
+h2{font:400 28px/32px Bowlby,"Arial Black",sans-serif;overflow-wrap:anywhere}
+h3{font-weight:700;font-size:17px;line-height:24px}
+a{color:inherit;text-underline-offset:3px}
+.klein{font-size:15px;line-height:20px}
+.unten{margin-top:auto;display:grid;gap:8px}
+button,input[type=text]{font:700 17px/24px Archivo,Arial,sans-serif;border-radius:var(--r);min-height:56px;width:100%;padding:0 20px;border:2px solid var(--tinte);background:none;color:inherit;text-align:left;cursor:pointer}
+button.voll{background:var(--tinte);color:var(--papier)}
+.tafel button.voll{background:var(--gelb);color:var(--tinte);border-color:var(--gelb)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.kopf{display:flex;justify-content:space-between;align-items:center;height:44px;gap:16px}
+.kopf button{width:auto;min-height:44px;padding:0;border:0;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.meldung{background:var(--papier);border-radius:var(--r);padding:16px 20px}
+/* Karte scannen */
+.sucher{position:relative;aspect-ratio:1;background:var(--tinte);color:var(--papier);border-radius:var(--r);overflow:hidden;display:grid;place-items:center;text-align:center}
+.sucher video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sucher p{padding:var(--rand)}
+.code{display:grid;grid-template-columns:1fr auto;gap:8px}
+.code input{text-transform:uppercase;letter-spacing:.12em;min-width:0;background:var(--papier)}
+.code input::placeholder{letter-spacing:0;text-transform:none;font-weight:400;color:#6b6257;opacity:1}
+.code button{width:auto}
+/* Schallplatte */
+.platte{position:relative;align-self:center;margin:auto 0;width:min(100%,100dvh - 420px);min-width:200px;aspect-ratio:1}
+.platte svg.scheibe{display:block;width:100%;height:100%}
+.platte button{position:absolute;inset:31%;width:auto;min-height:0;border:0;border-radius:50%;background:var(--gelb);color:var(--tinte);display:grid;place-items:center;padding:0}
+.platte button:disabled{opacity:1}
+.platte button svg{width:46%;height:46%;fill:currentColor}.platte button:disabled svg{opacity:.4}
+.platte b{font:400 64px/64px Bowlby,"Arial Black",sans-serif}
+.mitte{text-align:center;font-weight:700;min-height:48px}
+.zeit{display:flex;justify-content:space-between;font-weight:600;font-variant-numeric:tabular-nums}
+.regler{display:grid;gap:8px;font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--tinte);margin:0}
+/* Laufender Song: Pflichtangaben von Spotify, nur bei umgedrehtem Telefon zu sehen */
+.lauf{display:grid;gap:16px}.lauf img{width:100%;aspect-ratio:1;border-radius:8px;display:block;background:var(--gelb2)}
+.spotify{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.spotify svg{width:24px;height:24px}
+/* Auflösung */
+.jahr{font:400 min(26.6vw,104px)/84px Bowlby,"Arial Black",sans-serif;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:lining-nums}
+.buehne{position:relative;height:272px;margin:0 calc(var(--rand)*-1);overflow:hidden;display:grid;place-items:center}
+.buehne svg{position:relative;width:256px;height:256px}
+.tafel{flex:1;display:flex;flex-direction:column;gap:8px;margin:0 calc(var(--rand)*-1) calc(var(--rand)*-1);padding:24px var(--rand);background:var(--tinte);color:var(--papier);box-shadow:0 0 0 100vmax var(--tinte);clip-path:inset(0 -100vmax)}
+.tafel .unten{padding-top:16px}
+/* Listen */
+ul{list-style:none;padding:0;display:grid;gap:8px}
+.wahl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 16px;align-items:center;padding:8px 12px 8px 8px;min-height:72px;font-weight:400;overflow-wrap:anywhere}
+.wahl img{width:56px;height:56px;border-radius:4px;display:block}.wahl b{display:block}
+.wahl[aria-pressed=true]{background:var(--papier)}
+section{border-top:2px solid var(--tinte);padding-top:16px;display:grid;gap:8px}
+textarea{width:100%;min-height:120px;font:400 16px/24px Archivo,Arial,sans-serif;border:2px solid var(--tinte);border-radius:var(--r);background:var(--papier);padding:16px 20px;color:inherit}
+@media(prefers-reduced-motion:no-preference){.platte.dreht .scheibe{animation:d 1.8s linear infinite}@keyframes d{to{transform:rotate(360deg)}}}
+progress{width:100%;height:16px;accent-color:var(--tinte)}

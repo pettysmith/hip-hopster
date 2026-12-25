@@ -1,0 +1,128 @@
+'use strict';
+const W=SpotifyWiedergabe;W._wieder?.();
+const m=document.getElementById('m');
+const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>';
+const LOGO='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#161214" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>';
+const SCHEIBE=`<svg class="scheibe" viewBox="-100 -100 200 200" aria-hidden="true"><circle r="100" fill="#161214"/>${[92,84,76,68,60,52].map(r=>`<circle r="${r}" fill="none" stroke="#fff7e8" stroke-opacity=".28" stroke-width="1"/>`).join('')}<path d="M0 0L-34-94A100 100 0 0 1 34-94zM0 0L34 94A100 100 0 0 1-34 94z" fill="#fff7e8" fill-opacity=".14"/><circle r="38" fill="#ffc62e"/></svg>`;
+const nach=Object.fromEntries(STAPEL.karten.map(k=>[k.id,k]));
+const farbe=j=>STAPEL.zeiten.find(z=>j<=z.bis).farbe;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const zeit=s=>{s=Math.max(0,Math.round(s));return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}\u00a0min`};
+const lies=(k,a)=>{try{return JSON.parse(localStorage.getItem(k))??a}catch(e){return a}},merke=(k,w)=>{try{localStorage.setItem(k,JSON.stringify(w))}catch(e){}};
+let zuordnung=lies('zuordnung',{});const kennung=k=>zuordnung[k.id]?.kennung||k.spotify;
+let strom=null,lauf=0,leser=false,laut=lies('lautstaerke',.8);
+const $=s=>m.querySelector(s),an=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+function seite(html,grund,strahl){lauf++;if(strom){strom.getTracks().forEach(t=>t.stop());strom=null}
+document.body.className=strahl?'strahl':'';document.documentElement.style.background=grund||'';document.querySelector('meta[name=theme-color]').content=grund||'#ffc62e';m.innerHTML=html;scrollTo(0,0);return lauf}
+const kopf=(t,z='Startseite')=>`<div class="kopf"><h3>${t}</h3><button id="zurueck">${z}</button></div>`;
+const stoerung=e=>e instanceof Stoerung?e:(console.error(e),new Stoerung('dienst','Wiedergabe nicht möglich: In der App ist ein Fehler aufgetreten.'));
+
+/* Startseite */
+function start(fehler){beende();const an1=W.angemeldet(),g=W.geraet(),da=W.eingerichtet();
+seite(`<h1>Hip Hopster</h1>${fehler||!da?`<p class="meldung" role="status">${esc(fehler?fehler.message:'Spotify nicht verfügbar: Die Client-ID ist nicht eingetragen.')}</p>`:''}
+<div class="unten">${an1?`<button class="voll" id="scan">Karte scannen</button><button id="geraet">Abspielgerät: ${esc(g?g.name:'Dieses Gerät')}</button><button id="pruefen">Songs zuordnen (verrät Lösungen)</button><button id="liste">Playlist anlegen (verrät Lösungen)</button><button id="ab">Von Spotify abmelden</button>`
+:`<button class="voll" id="anmelden" ${da?'':'disabled'}>Mit Spotify anmelden</button>`}</div>`,'',true);
+an('#scan',scannen);an('#geraet',geraete);an('#pruefen',zuordnen);an('#liste',()=>playlist());an('#ab',()=>{W.abmelden();start()});an('#anmelden',()=>W.anmelden())}
+
+/* Karte scannen */
+function scannen(){beende();seite(`${kopf('Karte scannen')}<div class="sucher"><video playsinline muted hidden></video><p id="lage">Kamera startet.</p></div>
+<p id="hinweis" class="meldung" role="status" hidden></p><div class="unten"><div class="code"><input type="text" id="code" aria-label="Kartencode" placeholder="Kartencode, 4 Zeichen" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button disabled>Öffnen</button></div></div>`);
+an('#zurueck',()=>start());const inp=$('#code'),b=$('.code button');
+inp.oninput=()=>{b.disabled=inp.value.trim().length!==4;$('#hinweis').hidden=true};b.onclick=()=>oeffnen(inp.value);inp.onkeydown=e=>{if(e.key==='Enter'&&!b.disabled)oeffnen(inp.value)};kamera()}
+function oeffnen(t){const c=String(t).trim().toUpperCase();if(nach[c]){hoeren(nach[c]);return true}const h=$('#hinweis');h.textContent='Karte unbekannt: Der Code gehört nicht zu diesem Stapel.';h.hidden=false;return false}
+async function kamera(){const ich=lauf,lage=$('#lage'),v=$('video');const aus=g=>{if(ich===lauf){lage.hidden=false;lage.textContent='Kamera nicht verfügbar: '+g}};
+if(!navigator.mediaDevices?.getUserMedia)return aus('Der Browser gibt sie nur über eine sichere Verbindung (https) frei.');
+let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}})}catch(e){return aus(e.name==='NotAllowedError'?'Der Zugriff ist nicht erlaubt.':e.name==='NotFoundError'?'Das Gerät hat keine Kamera.':'Eine andere App verwendet sie.')}
+if(ich!==lauf){s.getTracks().forEach(t=>t.stop());return}
+strom=s;v.srcObject=s;try{await v.play()}catch(e){}v.hidden=false;lage.hidden=true;
+const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let letzter='';
+if(!leser){ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,a)=>p.endsWith('.wasm')?new URL('leser.wasm',document.baseURI).href:a+p}});leser=true}
+const takt=async()=>{if(ich!==lauf)return;if(v.videoWidth){const q=Math.min(v.videoWidth,v.videoHeight),z=Math.min(720,q);c.width=c.height=z;x.drawImage(v,(v.videoWidth-q)/2,(v.videoHeight-q)/2,q,q,0,0,z,z);
+let r;try{[r]=await ZXingWASM.readBarcodes(x.getImageData(0,0,z,z),{formats:['QRCode'],tryHarder:true,maxNumberOfSymbols:1})}catch(e){s.getTracks().forEach(t=>t.stop());v.hidden=true;return aus('Der Kartenleser konnte nicht geladen werden.')}
+if(ich!==lauf)return;if(r?.text&&r.text!==letzter){letzter=r.text;if(oeffnen(r.text))return}}setTimeout(takt,120)};takt()}
+
+/* Lage des Telefons: -1 Bildschirm unten, +1 Bildschirm oben */
+const Lage={wert:null,da:false,_h(e){if(e.beta==null)return;Lage.da=true;const r=Math.PI/180;Lage.wert=Math.cos(e.beta*r)*Math.cos(e.gamma*r);Lage.f?.(Lage.wert)},f:null,
+async an(){try{if(typeof DeviceOrientationEvent==='undefined')return false;if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return false}catch(e){return false}
+addEventListener('deviceorientation',Lage._h);for(let i=0;i<10&&!Lage.da;i++)await new Promise(r=>setTimeout(r,60));return Lage.da},
+aus(){removeEventListener('deviceorientation',Lage._h);Lage.f=null;Lage.da=false;Lage.wert=null}};
+let wach=null;async function wachHalten(){try{wach=await navigator.wakeLock?.request('screen')}catch(e){}}
+
+/* Song hören. Zustände: laden, bereit, wartet, zaehlt, startet, laeuft, pause, ende, fehler */
+let H=null;
+function beende(){if(!H)return;const h=H;H=null;clearInterval(h.uhr);clearTimeout(h.zaehl);Lage.aus();try{wach?.release()}catch(e){}wach=null;if(h.begonnen)tu(()=>W.pause()).catch(()=>{})}
+let kette=Promise.resolve();const tu=f=>{const p=kette.then(f);kette=p.catch(()=>{});return p};
+function hoeren(k){beende();const h=H={k,z:'laden',song:null,begonnen:false};zeigen();
+const id=kennung(k);if(!id)return fehl(h,new Stoerung('song','Song nicht verfügbar: Er ist noch keinem Song bei Spotify zugeordnet.'));
+(async()=>{try{h.song=await W.song(id);await W.vorbereiten();if(H===h&&h.z==='laden')setze(h,'bereit')}catch(e){fehl(h,e)}})()}
+function fehl(h,e){if(H!==h)return;h.fehler=stoerung(e);if(h.begonnen){h.begonnen=false;tu(()=>W.pause()).catch(()=>{})}clearInterval(h.uhr);clearTimeout(h.zaehl);
+if(h.fehler.art==='tippen'){h.sensor=undefined;Lage.aus();return setze(h,'bereit')}setze(h,'fehler')}
+function setze(h,z){if(H!==h||h.z===z)return;h.z=z;zeigen()}
+function zeigen(){const h=H,z=h.z,k=h.k;
+if(z==='laeuft'){const s=h.song;seite(`<div class="lauf">${s.bild?`<img alt="" src="${esc(s.bild)}">`:''}<div><h3>${esc(s.titel)}</h3><p>${esc(s.interpret)}</p></div><a class="spotify" href="${esc(s.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a></div><div class="unten"><button class="voll" id="pause">Anhalten</button></div>`);
+an('#pause',()=>anhalten(h));return}
+if(z==='fehler'){const a=h.fehler.art,b=a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='geraet'?['Abspielgerät wählen',geraete]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:a==='song'&&!kennung(k)?null:['Erneut versuchen',()=>hoeren(k)];
+seite(`${kopf('Song')}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}<button id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button></div>`);
+if(b)an('#tun',b[1])}
+else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
+const steht=z==='pause'||z==='ende',knopf=z==='bereit'||(z==='pause'&&!h.sensor)||z==='ende';
+seite(`${kopf('Song')}<div class="platte ${z==='startet'?'dreht':''}">${SCHEIBE}<button id="spiel" aria-label="Wiedergabe" ${knopf?'':'disabled'}>${z==='zaehlt'?`<b>${h.rest}</b>`:PLAY}</button></div><p class="mitte" role="status">${esc(T)}</p>
+${steht?`<div class="zeit"><span>Gespielt</span><span>${zeit(h.sek||0)} von ${zeit(h.dauer||h.song.dauer)}</span></div>`:''}
+<div class="unten">${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}<button class="voll" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button></div>`);
+an('#spiel',()=>antippen(h));an('#neu',()=>{h.vonVorn=true;h.sek=0;if(h.sensor)zeigen();else antippen(h)});
+const r=$('#laut');if(r)r.onchange=()=>{laut=r.value/100;merke('lautstaerke',laut);if(h.begonnen)tu(()=>W.lautstaerke(laut)).catch(e=>fehl(h,e))}}
+an('#zurueck',()=>start());an('#loesung',()=>loesung(k,h.song));an('#weiter',scannen)}
+/* Ein Antippen erlaubt Ton und Lagesensor; beides muss vor dem ersten await geschehen. */
+function antippen(h){W.antippen();const s=h.sensor===undefined?Lage.an():Promise.resolve(h.sensor);h.fehler=null;if(h.z==='ende')h.vonVorn=true;wachHalten();
+s.then(ok=>{if(H!==h)return;h.sensor=ok;if(ok){Lage.f=w=>lage(h,w);setze(h,'wartet');lage(h,Lage.wert)}else{h.rest=5;h.z='zaehlt';zeigen();const t=()=>{if(H!==h)return;if(--h.rest<1)return abspielen(h);zeigen();h.zaehl=setTimeout(t,1000)};h.zaehl=setTimeout(t,1000)}})}
+function lage(h,w){if(H!==h)return;if(w<-.85&&(h.z==='wartet'||h.z==='pause'))abspielen(h);else if(w>-.5&&(h.z==='laeuft'||h.z==='startet'))anhalten(h)}
+function abspielen(h){setze(h,'startet');const neu=!h.begonnen,vorn=h.vonVorn;h.vonVorn=false;
+tu(async()=>{if(H!==h||h.z!=='startet')return;if(neu||h.zuEnde){h.begonnen=true;h.zuEnde=false;await W.spiele(h.song);if(W.lautstaerkeMoeglich())await W.lautstaerke(laut)}else{if(vorn)await W.neustart();await W.weiter()}
+if(H!==h)return;const bis=Date.now()+12000;clearInterval(h.uhr);let zu=false;h.uhr=setInterval(async()=>{if(zu)return;zu=true;try{const s=await W.stand();if(H!==h)return;
+if(h.z==='startet'){if(s.laeuft&&!s.fremd)setze(h,'laeuft');else if(Date.now()>bis)throw new Stoerung('dienst','Wiedergabe nicht möglich: Spotify hat den Song nicht gestartet.')}
+else if(h.z==='laeuft'){if(s.fremd||!s.laeuft){clearInterval(h.uhr);if(s.fremd)tu(()=>W.pause()).catch(()=>{});
+if(s.fremd||s.leer||s.sek<1||s.sek>=s.dauer-1.5){h.zuEnde=true;h.sek=h.dauer||h.song.dauer;if(h.sensor)Lage.f=null;h.sensor=undefined;Lage.aus();setze(h,'ende')}else{h.sek=s.sek;setze(h,'pause')}}
+else{h.sek=s.sek;h.dauer=s.dauer}}}catch(e){fehl(h,e)}finally{zu=false}},400)}).catch(e=>fehl(h,e))}
+function anhalten(h){clearInterval(h.uhr);setze(h,'pause');tu(()=>W.pause()).catch(e=>fehl(h,e))}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&H&&(H.z==='laeuft'||H.z==='startet'))anhalten(H)});
+
+/* Auflösung */
+function loesung(k,song){beende();const rot=song?.nichtJugendfrei??zuordnung[k.id]?.nichtJugendfrei;
+seite(`${kopf('Auflösung')}<div class="jahr" style="margin-left:${k.jahr<2000?-0.103:-0.033}em">${k.jahr}</div><div class="buehne">${MOTIVE(k.motiv)}</div><div class="tafel"><h2>${esc(k.titel)}</h2><h3>${esc(k.interpret)}</h3>${rot?'<p class="klein">Text nicht jugendfrei</p>':''}<div class="unten"><button class="voll" id="weiter">Nächste Karte scannen</button></div></div>`,farbe(k.jahr));
+an('#zurueck',()=>start());an('#weiter',scannen)}
+
+/* Abspielgerät */
+async function geraete(){beende();const ich=seite(`${kopf('Abspielgerät')}<p id="lage">Geräte werden gesucht.</p>`);an('#zurueck',()=>start());
+let l,f;try{l=await W.geraete()}catch(e){f=stoerung(e)}if(ich!==lauf)return;const w=W.geraet();
+seite(`${kopf('Abspielgerät')}${f?`<p class="meldung" role="status">${esc(f.message)}</p>`:''}<ul><li><button data-i="-1" aria-pressed="${!w}" class="${w?'':'voll'}">Dieses Gerät</button></li>${(l||[]).map((g,i)=>`<li><button data-i="${i}" aria-pressed="${w?.id===g.id}" class="${w?.id===g.id?'voll':''}" ${g.frei?'':'disabled'}>${esc(g.name)}</button></li>`).join('')}</ul>${f?'':`<p class="klein">${l.length?'Andere Geräte zeigen den Song in der Spotify-App an.':'Kein weiteres Gerät verfügbar: Die Spotify-App ist auf keinem anderen Gerät geöffnet.'}</p>`}<div class="unten"><button id="neu">${f?.art==='anmeldung'?'Mit Spotify anmelden':'Erneut suchen'}</button></div>`);
+an('#zurueck',()=>start());an('#neu',f?.art==='anmeldung'?()=>W.anmelden():geraete);m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{W.waehle(+b.dataset.i<0?null:l[b.dataset.i]);start()})}
+
+/* Songs zuordnen */
+async function zuordnen(){beende();const ich=seite(`${kopf('Songs zuordnen')}${STAPEL.karten.map(k=>`<section data-k="${k.id}"><h3>${k.jahr} ${esc(k.interpret)}: ${esc(k.titel)}</h3><p>Suche läuft.</p></section>`).join('')}<div class="unten"><button id="kopie">Zuordnung kopieren</button><textarea hidden readonly aria-label="Zuordnung"></textarea></div>`);
+an('#zurueck',()=>start());an('#kopie',async()=>{const t=STAPEL.karten.map(k=>`${k.id} ${kennung(k)||'offen'} ${zuordnung[k.id]?.nichtJugendfrei?'nicht jugendfrei':''}`.trim()).join('\n');try{await navigator.clipboard.writeText(t);$('#kopie').textContent='Zuordnung kopiert'}catch(e){const a=$('textarea');a.hidden=false;a.value=t;a.focus();a.select()}});
+for(const k of STAPEL.karten){let l,f;try{l=await W.suche(k)}catch(e){f=stoerung(e)}if(ich!==lauf)return;const s=$(`[data-k="${k.id}"]`),t=s.querySelector('h3').outerHTML;
+const mal=()=>{s.innerHTML=t+(f?`<p class="meldung">${esc(f.message)}</p>`:!l.length?'<p>Kein Treffer: Spotify findet diesen Song nicht.</p>':`<ul>${l.map((x,i)=>`<li><button class="wahl" data-i="${i}" aria-pressed="${kennung(k)===x.kennung}" ${x.spielbar?'':'disabled'}>${x.bild?`<img alt="" src="${esc(x.bild)}">`:'<span></span>'}<span class="klein"><b>${esc(x.titel)}</b>${esc(x.interpret)}<br>${esc(x.album)}, ${esc(x.datum.slice(0,4))}, ${zeit(x.dauer)}${x.nichtJugendfrei?', nicht jugendfrei':''}${x.spielbar?'':', in Deutschland nicht abspielbar'}</span></button></li>`).join('')}</ul><p class="spotify">${LOGO}Songdaten von Spotify</p>`);
+s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=l[b.dataset.i];zuordnung[k.id]={kennung:x.kennung,nichtJugendfrei:x.nichtJugendfrei};merke('zuordnung',zuordnung);mal()})};mal();
+if(f&&f.art!=='song')break}
+m.querySelectorAll('section>p').forEach(p=>{if(p.textContent==='Suche läuft.')p.textContent='Nicht gesucht: Die Suche wurde abgebrochen.'})}
+
+/* Playlist: Songs suchen, private Playlist anlegen. Der Stand bleibt gespeichert, ein Abbruch lässt sich fortsetzen. */
+let P=lies('playlist',{gefunden:{}});const PL=PLAYLIST.songs;
+function playlist(fehler){beende();try{wach?.release()}catch(e){}wach=null;const n=Object.keys(P.gefunden).length,fehlt=PL.filter(s=>P.gefunden[s[0]]===0),f=fehler instanceof Stoerung?fehler:null,neu=f?.art==='anmeldung';
+if(P.fertig){const z=n-fehlt.length;seite(`${kopf('Playlist')}<p role="status">Die private Playlist „${esc(PLAYLIST.name)}“ mit ${z} von ${PL.length} Songs ist angelegt.</p><a class="spotify" href="${esc(P.liste.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a>${fehlt.length?`<section><h3>Nicht gefunden</h3><ul>${fehlt.map(s=>`<li>${esc(s[1])}: ${esc(s[2])}, ${s[3]}</li>`).join('')}</ul></section>`:''}<div class="unten"><button id="kopie">Suchergebnis kopieren</button><textarea hidden readonly aria-label="Suchergebnis"></textarea><button id="los">Neue Playlist anlegen</button></div>`);
+an('#kopie',async()=>{const t=PL.map(s=>{const x=P.gefunden[s[0]];return x?[s[0],x.k,x.t,x.i,x.a,x.d,Math.round(x.s)+' s',x.e?'nicht jugendfrei':''].join(' | '):s[0]+' | nicht gefunden'}).join('\n');try{await navigator.clipboard.writeText(t);$('#kopie').textContent='Suchergebnis kopiert'}catch(e){const a=$('textarea');a.hidden=false;a.value=t;a.focus();a.select()}})}
+else seite(`${kopf('Playlist')}${f?`<p class="meldung" role="status">${esc(f.message)}</p>`:''}<p>${n?`${n} von ${PL.length} Songs sind gesucht.`:`${PL.length} Songs werden gesucht und als private Playlist „${esc(PLAYLIST.name)}“ gespeichert.`}</p><div class="unten"><button class="voll" id="los">${neu?'Mit Spotify anmelden':n?'Fortsetzen':'Playlist anlegen'}</button></div>`);
+an('#zurueck',()=>start());an('#los',neu?()=>W.anmelden():()=>{if(P.fertig)P={gefunden:{}};anlegen()})}
+async function anlegen(){const ich=seite(`${kopf('Playlist')}<p id="lage" role="status"></p><progress max="${PL.length}" value="0" aria-label="Gesuchte Songs"></progress>`);an('#zurueck',()=>start());wachHalten();
+const warte=ms=>new Promise(r=>setTimeout(r,ms)),sicher=()=>merke('playlist',P);
+const geduldig=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(e.art!=='warten'||e.sek>30||i>2)throw e;await warte(e.sek*1000+500);if(ich!==lauf)return}}};
+try{for(const [i,s] of PL.entries()){if(ich!==lauf)return;$('#lage').textContent=`Song ${i+1} von ${PL.length} wird gesucht.`;$('progress').value=i;if(P.gefunden[s[0]]!==undefined)continue;
+let t;for(const q of AUSWAHL.suchtext(s)){const l=await geduldig(()=>W.finde(q));if(ich!==lauf)return;t=AUSWAHL.waehle(s,l);await warte(200);if(t)break}
+P.gefunden[s[0]]=t?{k:t.kennung,u:t.uri,t:t.titel,i:t.interpret,a:t.album,d:t.datum,s:t.dauer,e:t.nichtJugendfrei}:0;sicher()}
+if(ich!==lauf)return;$('#lage').textContent='Playlist wird gespeichert.';$('progress').value=PL.length;const u=PL.map(s=>P.gefunden[s[0]]?.u).filter(Boolean);
+if(!u.length)throw new Stoerung('song','Playlist nicht möglich: Spotify hat keinen der Songs gefunden.');
+if(!P.liste){P.liste=await geduldig(()=>W.neuePlaylist(PLAYLIST.name));sicher()}
+if(ich!==lauf)return;await geduldig(()=>W.fuellePlaylist(P.liste.id,u));if(ich!==lauf)return;P.fertig=true;sicher();playlist()}
+catch(e){if(ich!==lauf)return;if(e.art==='song')P={gefunden:{}};playlist(stoerung(e))}}
+
+W.rueckkehr().then(()=>start(),e=>start(stoerung(e)));
