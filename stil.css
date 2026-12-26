@@ -16,7 +16,6 @@ a{color:inherit;text-decoration:none}
 .unten{margin-top:auto;display:grid;gap:8px}
 button,input[type=text]{font:700 17px/24px Archivo,Arial,sans-serif;border-radius:var(--r);min-height:56px;width:100%;padding:0 20px;border:2px solid var(--tinte);background:none;color:inherit;text-align:left;cursor:pointer}
 button.voll{background:var(--tinte);color:var(--papier)}
-.tafel button.voll{background:var(--gelb);color:var(--tinte);border-color:var(--gelb)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .kopf{display:flex;justify-content:space-between;align-items:center;height:44px;gap:16px}
@@ -45,12 +44,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--tinte);margin:0}
 .lauf{display:grid;gap:16px}.lauf img{width:100%;aspect-ratio:1;border-radius:8px;display:block;background:var(--gelb2)}
 .spotify{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.spotify svg{width:24px;height:24px}
 a.spotify{min-height:56px;padding:0 20px;border:2px solid var(--tinte);border-radius:var(--r)}
-/* Auflösung */
-.jahr{font:400 min(26.6vw,104px)/84px Bowlby,"Arial Black",sans-serif;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:lining-nums}
-.buehne{position:relative;height:272px;margin:0 calc(var(--rand)*-1);overflow:hidden;display:grid;place-items:center}
-.buehne svg{position:relative;width:256px;height:256px}
-.tafel{flex:1;display:flex;flex-direction:column;gap:8px;margin:0 calc(var(--rand)*-1) calc(var(--rand)*-1);padding:24px var(--rand);background:var(--tinte);color:var(--papier);box-shadow:0 0 0 100vmax var(--tinte);clip-path:inset(0 -100vmax)}
-.tafel .unten{padding-top:16px}
 /* Listen */
 ul{list-style:none;padding:0;display:grid;gap:8px}
 .wahl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:0 16px;align-items:center;padding:8px 12px 8px 8px;min-height:72px;font-weight:400;overflow-wrap:anywhere}
@@ -72,8 +65,7 @@ progress{width:100%;height:16px;accent-color:var(--tinte)}
 .reihe li{position:relative;min-width:0}
 .reihe li::before{content:"";position:absolute;left:-32px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;border:4px solid var(--tinte);background:var(--f,var(--gelb))}
 .reihe .stelle::before{width:12px;height:12px;left:-28px;margin-top:-6px;background:var(--tinte)}
-.karte div{position:relative;height:112px;overflow:hidden;border:2px solid var(--tinte);border-radius:var(--r);padding:10px 84px 10px 18px;background:repeating-conic-gradient(from 3deg at calc(100% - 22px) 50%,var(--f) 0deg 7.5deg,color-mix(in srgb,var(--f) 78%,#fff7e8) 7.5deg 15deg)}
-.karte .vinyl{position:absolute;right:-38px;top:-6px;width:120px;height:120px}
+.karte div{position:relative;height:112px;overflow:hidden;border:2px solid var(--tinte);border-radius:var(--r);padding:10px 116px 10px 18px;background:repeating-conic-gradient(from 3deg at calc(100% - 54px) 50%,var(--f) 0deg 7.5deg,color-mix(in srgb,var(--f) 78%,#fff7e8) 7.5deg 15deg)}
 .karte b{display:block;font:400 40px/44px Bowlby,"Arial Black",sans-serif;letter-spacing:-.02em;margin-left:-2px}
 .karte span{display:block;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.karte b+span{font-weight:700;font-size:17px;line-height:22px}
 .platz{border-style:dashed;min-height:48px;font-size:16px;padding:0 16px;display:flex;align-items:center;gap:12px;background:var(--gelb)}.platz>svg{width:20px;height:20px;fill:currentColor;flex:none}.platz>.chip{width:28px;height:28px;margin:0 -4px}
@@ -83,6 +75,32 @@ progress{width:100%;height:16px;accent-color:var(--tinte)}
 .mitchip{display:flex;align-items:center;gap:8px}.mitchip .chip{margin:-4px 0}
 .klebt{position:sticky;top:0;z-index:2;background:var(--gelb);display:grid;gap:8px;margin:0 calc(var(--rand)*-1);padding:8px var(--rand)}
 .wer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wer button{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:48px;padding:0 12px;font-size:15px;line-height:20px;overflow:hidden}.wer button>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wer .chips{flex:none}.wer .chip,.wer .chips i{width:24px;height:24px}.wer .chips .chip+.chip{margin-left:-16px}
-.buehne svg.scheibe{width:240px;height:240px}
-.tafel button{border-color:var(--papier)}.tafel button[aria-pressed=true]{background:var(--papier);color:var(--tinte)}
 @media(max-width:359px){.kopf button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* Spielkarte 63 x 88 mm wie im Druck, --mm ist 1 mm auf der Karte */
+.spielkarte{align-self:center;flex:none;width:clamp(200px,(100dvh - 468px)*.716,100%);container-type:inline-size;perspective:2600px}
+.wende{--mm:calc(100cqw/63);position:relative;height:calc(88*var(--mm));transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,0,.2,1)}
+.wende .seite{position:absolute;inset:0;overflow:hidden;border-radius:var(--r);background:var(--tinte);color:var(--papier);box-shadow:0 0 0 2px var(--tinte);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.wende .hinten{transform:rotateY(0)}.wende .vorn{transform:rotateY(180deg)}.verdeckt .wende{transform:rotateY(180deg);transition:none}
+.wende .vorn::before,.wende .hinten::before{content:"";position:absolute;inset:0 0 auto;height:calc(63*var(--mm));background:var(--strahlen)}.wende .hinten::before{height:calc(57*var(--mm));background:var(--f)}
+.vorn .scheibe{position:absolute;left:calc(7*var(--mm));top:calc(7*var(--mm));width:calc(49*var(--mm));height:calc(49*var(--mm))}
+.vorn b{position:absolute;left:calc(5*var(--mm));top:calc(68*var(--mm));color:var(--gelb);font:400 calc(7.6*var(--mm))/calc(12*var(--mm)) Bowlby,"Arial Black",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.kjahr{position:absolute;left:calc(5*var(--mm));top:calc(4*var(--mm));color:var(--tinte);font:400 calc(15*var(--mm))/calc(14*var(--mm)) Bowlby,"Arial Black",sans-serif;letter-spacing:-.02em}
+.bild{position:absolute;overflow:hidden}.bild>*{position:absolute}.bild>i{border-radius:50%;background:var(--gelb)}
+.hinten .bild{left:0;top:calc(18.8*var(--mm));width:100%;height:calc(38.2*var(--mm))}
+.hinten .kranz{left:calc(-3*var(--mm));top:calc(-16.3*var(--mm));width:calc(69*var(--mm));height:calc(69*var(--mm))}.hinten .bild>i{left:calc(13*var(--mm));top:0;width:calc(37*var(--mm));height:calc(37*var(--mm))}.hinten .bild>svg:last-child{left:calc(14.5*var(--mm));top:calc(1.6*var(--mm));width:calc(34*var(--mm));height:calc(34*var(--mm))}
+.band{position:absolute;left:calc(5*var(--mm));top:calc(59.5*var(--mm));width:calc(53*var(--mm))}.band h2{font-size:calc(5*var(--mm));line-height:calc(5.6*var(--mm))}.band h2.lang{font-size:calc(4*var(--mm));line-height:calc(4.6*var(--mm))}.band h3{margin-top:calc(1*var(--mm));font-size:calc(3.3*var(--mm));line-height:calc(4*var(--mm))}
+.skala{position:absolute;left:calc(5*var(--mm));top:calc(81.4*var(--mm));width:calc(53*var(--mm));height:calc(2.6*var(--mm));overflow:visible}
+.danach{display:grid;gap:8px;transition:opacity .3s .7s}.verdeckt .danach{opacity:0;pointer-events:none;transition:none}
+#genannt[aria-pressed=true]{background:var(--papier)}
+/* Gewonnene Karten am Spielende */
+.gewonnen{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.gewonnen li{position:relative;container-type:inline-size;aspect-ratio:63/88;overflow:hidden;border-radius:var(--r);background:var(--f);box-shadow:inset 0 0 0 2px var(--tinte)}
+.gewonnen b{position:absolute;left:11cqw;top:9cqw;font:400 28cqw/28cqw Bowlby,"Arial Black",sans-serif;letter-spacing:-.03em}
+.gewonnen .bild{inset:44cqw 2px 2px;border-radius:0 0 6px 6px}.gewonnen .kranz{left:-7cqw;top:-13cqw;width:110cqw;height:110cqw}.gewonnen .bild>i{left:12cqw;top:5cqw;width:73cqw;height:73cqw}.gewonnen .bild>svg:last-child{left:15cqw;top:8cqw;width:67cqw;height:67cqw}
+@media(prefers-reduced-motion:no-preference){.gewonnen li{animation:legt .4s calc(var(--i)*90ms) backwards}@keyframes legt{from{opacity:0;transform:translateY(-24px) rotate(-6deg)}}}
+@media(prefers-reduced-motion:reduce){.wende,.danach{transition:none}}
+/* Zeichnung in der Übersicht: Scheibe 96 px, 6 px Abstand zum Rand */
+.karte div>i{position:absolute;right:6px;top:6px;width:96px;height:96px;border-radius:50%;background:var(--gelb)}
+.karte div>svg{position:absolute;right:10px;top:10px;width:88px;height:88px}
+.scheibchen{width:56px;height:56px;border-radius:50%;background:var(--gelb2);padding:3px}.scheibchen svg{display:block;width:50px;height:50px}
+.regeln{display:grid;gap:8px}.regeln h2{font:700 20px/24px Archivo,Arial,sans-serif;margin-top:16px}.regeln ol,.regeln ul{display:grid;gap:8px;padding-left:24px}.regeln ul{list-style:disc}

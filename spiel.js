@@ -2,9 +2,9 @@
 /* Spiel ohne gedruckte Karten, 1 bis 6 Personen an einem Gerät. Songs kommen aus PLAYLIST und werden beim Ziehen bei Spotify gesucht.
    Stand S: p [{n Name, k [Songnummern], c Chips}], dran, fehler, stapel, lied (Songnummer), wahl [[Stelle, Person]…] in der Reihenfolge des Setzens, erg (Ergebnis nach dem Auflösen) */
 const SPIEL=(()=>{
-const ZIEL=10,CHIPS=2,CHIPS_MAX=5,FEHLER=3,PERSONEN=6,ORT='spiel '+PLAYLIST.name,SUCHE='songs-1';
-const lied=Object.fromEntries(PLAYLIST.songs.map(s=>[s[0],{nr:s[0],interpret:s[1],titel:s[2],jahr:s[3],satz:s}]));
-let S=lies(ORT,null),fund=lies(SUCHE,{});
+const ZIEL=10,CHIPS=2,CHIPS_MAX=5,FEHLER=3,PERSONEN=6,ORT='spiel '+PLAYLIST.name;
+const lied=LIED;
+let S=lies(ORT,null);
 /* Später ergänzte Songs in ein laufendes Spiel mischen; ihre Nummern sind höher als alle bisherigen. */
 const HOECHSTE=Math.max(...PLAYLIST.songs.map(s=>s[0]));
 if(S&&(S.bis||148)<HOECHSTE){S.stapel=mischen([...S.stapel,...PLAYLIST.songs.map(s=>s[0]).filter(n=>n>(S.bis||148))]);S.bis=HOECHSTE;merke(ORT,S)}
@@ -14,10 +14,10 @@ const CHIP='<svg class="chip" viewBox="0 0 40 40" aria-hidden="true"><circle cx=
 const chips=n=>`<span class="chips" role="img" aria-label="${zahl(n,'Chip','Chips')}">${CHIP.repeat(n)||'<i></i>'}</span>`;
 const PFEIL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20L1 12l3-3 5 5L20 3l3 3z"/></svg>';
 const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>';
-const PLATTE='<svg class="vinyl" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="50" fill="#161214"/><g fill="none" stroke="#fff7e8" stroke-opacity=".3"><circle r="44"/><circle r="38"/><circle r="32"/><circle r="26"/></g><path d="M0 0L-17-47A50 50 0 0 1 17-47zM0 0L17 47A50 50 0 0 1-17 47z" fill="#fff7e8" fill-opacity=".16"/><circle r="19" fill="#fff7e8"/><circle r="3" fill="#161214"/></svg>';
 function mischen(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const passt=(reihe,i,j)=>(!i||lied[reihe[i-1]].jahr<=j)&&(i===reihe.length||j<=lied[reihe[i]].jahr);
-const zeile=n=>{const k=lied[n];return`<li class="karte" style="--f:${farbe(k.jahr)}"><div>${PLATTE}<b>${k.jahr}</b><span>${esc(k.titel)}</span><span>${esc(k.interpret)}</span></div></li>`};
+/* Karte in der Übersicht, rechts die Zeichnung */
+const zeile=n=>{const k=lied[n];return`<li class="karte" style="--f:${farbe(k.jahr)}"><div><i></i>${ZEICHNUNG(n)}<b>${k.jahr}</b><span>${esc(k.titel)}</span><span>${esc(k.interpret)}</span></div></li>`};
 const stand=()=>`<ul class="stand">${S.p.map((p,i)=>`<li ${i===S.dran?'aria-current="true"':''}><b>${esc(p.n)}</b><span>${solo()?`${p.k.length} von ${karten(ZIEL)}`:karten(p.k.length)}</span>${solo()?'':chips(p.c)}</li>`).join('')}</ul>${solo()?`<p class="klein">Fehler: ${S.fehler} von ${FEHLER}</p>`:''}`;
 
 /* Personen festlegen */
@@ -37,10 +37,9 @@ const dran=()=>solo()?'Ohne Karten spielen':esc(ich().n)+' ist dran';
 const hoer=()=>hoeren({...lied[S.lied],spiel:true});
 
 /* Song suchen: Findet Spotify keine sichere Originalfassung, wird der nächste Song gezogen. */
-async function laden(h){try{for(let i=0;;i++){const k=lied[S.lied],o=k.interpret+' | '+k.titel;let id=fund[o];
-if(!id){for(const q of AUSWAHL.suchtext(k.satz)){const l=await W.finde(q);if(H!==h)return;const t=AUSWAHL.waehle(k.satz,l);if(t){id=fund[o]=t.kennung;merke(SUCHE,fund);break}}}
-if(id){try{h.song=await W.song(id)}catch(e){if(e.art==='song'){delete fund[o];merke(SUCHE,fund)}throw e}if(H!==h)return;h.k={...k,spiel:true};await W.vorbereiten();if(H===h&&h.z==='laden')setze(h,'bereit');return}
-if(i>7||!S.stapel.length)throw new Stoerung('song','Song nicht verfügbar: Spotify hat die Originalfassung nicht gefunden.');S.lied=S.stapel.pop();sicher()}}catch(e){fehl(h,e)}}
+async function laden(h){try{for(let i=0;;i++){const k=lied[S.lied],id=await suchen(k,()=>H===h);if(H!==h)return;
+if(id){h.song=await songLaden(k,id);if(H!==h)return;h.k={...k,spiel:true};await W.vorbereiten();if(H===h&&h.z==='laden')setze(h,'bereit');return}
+if(i>7||!S.stapel.length)throw new Stoerung('song',NICHT);S.lied=S.stapel.pop();sicher()}}catch(e){fehl(h,e)}}
 function neuesLied(){S.wahl.forEach(w=>{if(w[1]!==S.dran)S.p[w[1]].c++});S.wahl=[];if(!S.stapel.length)return schluss();S.lied=S.stapel.pop();sicher();hoer()}
 const knoepfe=ok=>`<button class="voll" id="ordnen" ${ok?'':'disabled'}>Einordnen</button>${solo()?'':`<button id="skip" class="mitchip" aria-label="Song überspringen, kostet 1 Chip" ${ok&&ich().c?'':'disabled'}><span>Song überspringen für</span>${CHIP}</button>`}`;
 function verbinde(h){an('#ordnen',()=>ordnen(h.song));an('#skip',()=>{ich().c--;neuesLied()})}
@@ -62,14 +61,24 @@ an('#zurueck',()=>start());an('#nochmal',hoer);an('#auf',aufloesen);mal()}
 /* Auflösen: Stimmt die Stelle der Person am Zug, erhält sie die Karte, sonst die erste Person, die auf eine richtige Stelle gesetzt hat. */
 function aufloesen(){const j=lied[S.lied].jahr,r=ich().k,gut=S.wahl.filter(w=>passt(r,w[0],j)),w=gut.find(x=>x[1]===S.dran)||gut[0];
 if(w){const k=S.p[w[1]].k;let i=w[0];if(w[1]!==S.dran){i=k.findIndex(n=>lied[n].jahr>j);if(i<0)i=k.length}k.splice(i,0,S.lied)}else if(solo())S.fehler++;
-S.erg={wer:w?w[1]:null,rot:S.rot,chip:false};S.wahl=[];sicher();ergebnis()}
+S.erg={wer:w?w[1]:null,rot:S.rot,chip:false};S.wahl=[];sicher();ergebnis(true)}
 function fertig(){return S.p.some(p=>p.k.length>=ZIEL)||solo()&&S.fehler>=FEHLER||!S.stapel.length}
-function ergebnis(){beende();const k=lied[S.lied],e=S.erg,n=ich().n,t=e.wer===null?`Falsch eingeordnet: Niemand erhält die Karte.`:e.wer===S.dran?`Richtig eingeordnet: ${n} erhält die Karte.`:`${S.p[e.wer].n} hat richtig gesetzt und erhält die Karte.`,ende=fertig();
-seite(`${kopf('Auflösung')}<div class="jahr" style="margin-left:${k.jahr<2000?-0.103:-0.033}em">${k.jahr}</div><div class="buehne">${SCHEIBE}</div><div class="tafel"><h2>${esc(k.titel)}</h2><h3>${esc(k.interpret)}</h3>${e.rot?'<p class="klein">Text nicht jugendfrei</p>':''}<p role="status"><b>${esc(solo()&&e.wer===null?'Falsch eingeordnet: Die Karte fällt weg.':t)}</b></p><div id="punkte"></div><div class="unten">${ende||solo()?'':'<button id="genannt" class="mitchip"></button>'}<button class="voll" id="weiter">${ende?'Ergebnis zeigen':solo()?'Nächster Song':esc(S.p[(S.dran+1)%S.p.length].n)+' ist dran'}</button></div></div>`,farbe(k.jahr));
+/* Spielkarte im Aufbau der gedruckten Karten, Maße in mm. bild: Strahlenkranz, Scheibe und Zeichnung */
+const KRANZ='<svg class="kranz" viewBox="-67 -67 134 134" aria-hidden="true">'+Array.from({length:48},(_,i)=>{const h=[19,8,14,8][i%4];return`<rect x="-1.3" y="${-40-h}" width="2.6" height="${2+h}" rx="1.3" fill="#fff7e8" transform="rotate(${i*7.5})"/>`}).join('')+'</svg>';
+const bild=n=>`<div class="bild">${KRANZ}<i></i>${ZEICHNUNG(n)}</div>`;
+const rand=j=>`style="margin-left:${j<2000?-.103:-.033}em"`;
+const VON=1979,BIS=2027,skala=j=>{const x=a=>(Math.min(Math.max(a,VON),BIS)-VON)/(BIS-VON)*53;let a=VON;return`<svg class="skala" viewBox="0 0 53 2.6" aria-hidden="true">${STAPEL.zeiten.map(z=>{const b=z.bis+1,r=`<rect x="${x(a)}" width="${x(b)-x(a)+.02}" height="2.6" fill="${z.farbe}"/>`;a=b;return r}).join('')}<rect x="${Math.max(0,x(j+.5)-.6)}" y="-1.2" width="1.2" height="3.8" fill="#fff7e8"/></svg>`};
+const spielkarte=n=>{const k=lied[n];return`<div class="spielkarte"><div class="wende"><div class="seite vorn" aria-hidden="true">${SCHEIBE}<b>Hip Hopster</b></div><div class="seite hinten" style="--f:${farbe(k.jahr)}"><b class="kjahr" ${rand(k.jahr)}>${k.jahr}</b>${bild(n)}<div class="band"><h2>${esc(k.titel)}</h2><h3>${esc(k.interpret)}</h3></div>${skala(k.jahr)}</div></div></div>`};
+const gewonnen=p=>`<ol class="gewonnen">${p.k.map((n,i)=>`<li style="--f:${farbe(lied[n].jahr)};--i:${i}"><b ${rand(lied[n].jahr)}>${lied[n].jahr}</b>${bild(n)}</li>`).join('')}</ol>`;
+/* Nach dem Aufbau: lange Titel kleiner setzen. neu: Die Karte liegt zuerst verdeckt und dreht sich dann um. Beim Fortsetzen eines Spiels liegt sie gleich offen. */
+function umdrehen(neu=true){const h2=$('.band h2');if(h2.offsetHeight>2.5*parseFloat(getComputedStyle(h2).lineHeight))h2.classList.add('lang');if(neu===true)m.classList.add('verdeckt'),setTimeout(()=>m.classList.remove('verdeckt'),600)}
+function ergebnis(neu=false){beende();const k=lied[S.lied],e=S.erg,n=ich().n,t=e.wer===null?`Falsch eingeordnet: Niemand erhält die Karte.`:e.wer===S.dran?`Richtig eingeordnet: ${n} erhält die Karte.`:`${S.p[e.wer].n} hat richtig gesetzt und erhält die Karte.`,ende=fertig();
+seite(`${kopf('Auflösung')}${spielkarte(S.lied)}<div class="danach"><p><b>${esc(solo()&&e.wer===null?'Falsch eingeordnet: Die Karte fällt weg.':t)}</b></p>${e.rot?'<p class="klein">Text nicht jugendfrei</p>':''}<div id="punkte"></div></div><div class="unten danach">${ende||solo()?'':'<button id="genannt" class="mitchip"></button>'}<button class="voll" id="weiter">${ende?'Ergebnis zeigen':solo()?'Nächster Song':esc(S.p[(S.dran+1)%S.p.length].n)+' ist dran'}</button></div>`);
+umdrehen(neu);
 const mal=()=>{$('#punkte').innerHTML=stand();const b=$('#genannt');if(b){b.innerHTML=`<span>Interpret und Titel genannt</span><span>+</span>${CHIP}`;b.setAttribute('aria-label','Interpret und Titel genannt, bringt 1 Chip');b.setAttribute('aria-pressed',e.chip);b.disabled=!e.chip&&ich().c>=CHIPS_MAX}};mal();
 an('#genannt',()=>{e.chip=!e.chip;ich().c+=e.chip?1:-1;sicher();mal()});
 an('#zurueck',()=>start());an('#weiter',()=>{if(ende)return schluss();S.erg=null;S.dran=(S.dran+1)%S.p.length;S.lied=S.stapel.pop();sicher();zug()})}
 
 function schluss(){beende();const h=Math.max(...S.p.map(p=>p.k.length)),erste=S.p.filter(p=>p.k.length===h),t=solo()?h>=ZIEL?'Ziel erreicht':S.fehler>=FEHLER?'Fehlergrenze erreicht':'Alle Songs gespielt':erste.length>1?`Gleichstand: ${erste.map(p=>p.n).join(', ')}`:`${erste[0].n} gewinnt`;
-seite(`${kopf('Spielende')}<h2>${esc(t)}</h2>${stand()}<div class="unten"><button class="voll" id="neu">Neues Spiel</button></div>`,'',true);S=null;sicher();an('#zurueck',()=>start());an('#neu',wahl)}
-return{da:()=>!!S,start:()=>!S?wahl():S.erg?ergebnis():S.wahl.length?ordnen():zug(),laden,anderer:neuesLied,dran,knoepfe,verbinde,_s:()=>S}})();
+seite(`${kopf('Spielende')}<h2>${esc(t)}</h2>${erste.map(p=>(erste.length>1?`<h3>${esc(p.n)}</h3>`:'')+gewonnen(p)).join('')}${stand()}<div class="unten"><button class="voll" id="neu">Neues Spiel</button></div>`,'',true);S=null;sicher();an('#zurueck',()=>start());an('#neu',wahl)}
+return{da:()=>!!S,start:()=>!S?wahl():S.erg?ergebnis():S.wahl.length?ordnen():zug(),laden,spielkarte,umdrehen,anderer:neuesLied,dran,knoepfe,verbinde,_s:()=>S}})();

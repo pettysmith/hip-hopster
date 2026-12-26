@@ -1,5 +1,5 @@
 'use strict';
-/* spotify: Track-ID, wird über „Songs prüfen“ festgelegt. Grenzen der Zeiträume von Jan festgelegt (25.12.2026), Farben noch nicht freigegeben. */
+/* Zeiträume und Kartencodes. codes: Kartencode und Songnummer aus PLAYLIST. Erzeugt mit werkzeuge/baue.js. */
 const STAPEL={
 zeiten:[
 {name:'Anfänge',bis:1991,farbe:'#ff8a1f'},
@@ -7,9 +7,4 @@ zeiten:[
 {name:'Straßenrap',bis:2010,farbe:'#3cc4ea'},
 {name:'Neue Generation',bis:2015,farbe:'#52c76a'},
 {name:'Massenmusik',bis:9999,farbe:'#ff83c0'}],
-karten:[
-{id:'7KRW',jahr:1979,interpret:'The Sugarhill Gang',titel:'Rapper’s Delight',motiv:'mikrofon',spotify:''},
-{id:'C4HP',jahr:1992,interpret:'Die Fantastischen Vier',titel:'Die da!?!',motiv:'kassette',spotify:''},
-{id:'X9TG',jahr:2004,interpret:'Sido',titel:'Mein Block',motiv:'block',spotify:''},
-{id:'3FVN',jahr:2012,interpret:'Haftbefehl',titel:'Chabos wissen wer der Babo ist',motiv:'krone',spotify:''},
-{id:'M6QE',jahr:2019,interpret:'Apache 207',titel:'Roller',motiv:'roller',spotify:''}]};
+codes:{"7KRW":1,"C4HP":15,"X9TG":76,"3FVN":103,"M6QE":129,"M6CQ":2,"4TCF":3,"RG93":4,"F49M":5,"96RK":6,"7MVP":7,"76TW":8,"C3Y7":9,"DGQ4":10,"69VP":11,"V6H3":12,"MN93":13,"6XG9":14,"NTQ6":16,"TX3D":17,"YV3H":18,"NPG9":19,"PJT6":20,"7GW6":21,"6TGK":22,"J6D7":23,"RW7N":24,"YC9T":25,"WFQ3":26,"TF46":27,"MW69":28,"KCY9":29,"WD94":30,"4TRY":31,"6YCJ":32,"JM6N":33,"4GMD":34,"J3K9":35,"F46P":36,"J67R":37,"4FDQ":38,"GK96":39,"VH3N":40,"FW3D":41,"H9D3":42,"3PDN":43,"63RT":44,"YR76":45,"D76X":46,"RX34":47,"3K9N":48,"6RGT":49,"PCX6":50,"T67V":51,"WP76":52,"NM39":53,"93VH":54,"FN67":55,"TP4W":56,"4X6K":57,"36FN":58,"79WF":59,"FW47":60,"G3CV":61,"DHR3":62,"6TJP":63,"63YN":64,"FP6K":65,"3GV6":66,"64MX":67,"4KFV":68,"D63Y":69,"7V9X":70,"6MWJ":71,"3TR9":72,"76VC":73,"3Y7P":74,"H3F4":75,"4RTC":77,"49TR":78,"37RX":79,"3WM6":80,"HW9R":81,"YJ79":82,"4HD6":83,"Q4T7":84,"JX3H":85,"DJF6":86,"WF3Y":87,"64WN":88,"R37V":89,"3TVF":90,"M7K4":91,"VKM6":92,"69DV":93,"PY47":94,"93XF":95,"46WQ":96,"36DK":97,"34RJ":98,"7NCV":99,"7QWT":100,"GP4T":101,"VXH9":102,"GDW9":104,"67PQ":105,"GXM7":106,"P43J":107,"7WHT":108,"67YJ":109,"7MRG":110,"67CY":111,"7DTM":112,"GFW4":113,"JN3W":114,"97FP":115,"DFV6":116,"TWN7":117,"6CYV":118,"7RGX":119,"4PYC":120,"Q3MJ":121,"69JY":122,"7CT9":123,"4XJ7":124,"N4H9":125,"NF7Q":126,"4MYW":127,"9GJ6":128,"C4P7":130,"47PD":131,"VJX4":132,"M47D":133,"9CWF":134,"KC93":135,"QTX7":136,"3GDC":137,"WC9D":138,"QJH9":139,"F7CJ":140,"76RY":141,"JMF9":142,"XVY6":143,"96XR":144,"VW4P":145,"T9CV":146,"V34H":147,"46RX":148,"R63T":149,"RN79":150,"39HV":151,"9WGP":152,"CH36":153,"TWH6":154,"7MFK":155,"7GVN":156,"9KR6":157,"FX9T":158}};
