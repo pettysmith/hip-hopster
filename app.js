@@ -68,7 +68,7 @@ if(b)an('#tun',b[1]);an('#anderes',geraete)}
 else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
 const steht=z==='pause'||z==='ende',knopf=z==='bereit'||(z==='pause'&&!h.sensor)||z==='ende';
 seite(`${kopf(name)}<div class="platte ${z==='startet'?'dreht':''}">${SCHEIBE}<button id="spiel" aria-label="Wiedergabe" ${knopf?'':'disabled'}>${z==='zaehlt'?`<b>${h.rest}</b>`:PLAY}</button></div><p class="mitte" role="status">${esc(T)}</p>
-${k.spiel?SPIEL.leiste():''}${steht?`<div class="zeit"><span>Gespielt</span><span>${zeit(h.sek||0)} von ${zeit(h.dauer||h.song.dauer)}</span></div>`:''}
+${steht?`<div class="zeit"><span>Gespielt</span><span>${zeit(h.sek||0)} von ${zeit(h.dauer||h.song.dauer)}</span></div>`:''}
 <div class="unten">${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}${folge}</div>`);
 an('#spiel',()=>antippen(h));an('#neu',()=>{h.vonVorn=true;h.sek=0;if(h.sensor)zeigen();else antippen(h)});
 const r=$('#laut');if(r)r.onchange=()=>{laut=r.value/100;merke('lautstaerke',laut);if(h.begonnen)tu(()=>W.lautstaerke(laut)).catch(e=>fehl(h,e))}}

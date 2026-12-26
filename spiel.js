@@ -18,8 +18,6 @@ const PLATTE='<svg class="vinyl" viewBox="-50 -50 100 100" aria-hidden="true"><c
 function mischen(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const passt=(reihe,i,j)=>(!i||lied[reihe[i-1]].jahr<=j)&&(i===reihe.length||j<=lied[reihe[i]].jahr);
 const zeile=n=>{const k=lied[n];return`<li class="karte" style="--f:${farbe(k.jahr)}"><div>${PLATTE}<b>${k.jahr}</b><span>${esc(k.titel)}</span><span>${esc(k.interpret)}</span></div></li>`};
-/* Zeitstrahl in Kurzform auf der Songseite */
-const leiste=()=>`<ol class="jahre" aria-label="Zeitstrahl">${ich().k.map(n=>`<li style="background:${farbe(lied[n].jahr)}">${lied[n].jahr}</li>`).join('')}</ol>`;
 const stand=()=>`<ul class="stand">${S.p.map((p,i)=>`<li ${i===S.dran?'aria-current="true"':''}><b>${esc(p.n)}</b><span>${solo()?`${p.k.length} von ${karten(ZIEL)}`:karten(p.k.length)}</span>${solo()?'':chips(p.c)}</li>`).join('')}</ul>${solo()?`<p class="klein">Fehler: ${S.fehler} von ${FEHLER}</p>`:''}`;
 
 /* Personen festlegen */
@@ -74,4 +72,4 @@ an('#zurueck',()=>start());an('#weiter',()=>{if(ende)return schluss();S.erg=null
 
 function schluss(){beende();const h=Math.max(...S.p.map(p=>p.k.length)),erste=S.p.filter(p=>p.k.length===h),t=solo()?h>=ZIEL?'Ziel erreicht':S.fehler>=FEHLER?'Fehlergrenze erreicht':'Alle Songs gespielt':erste.length>1?`Gleichstand: ${erste.map(p=>p.n).join(', ')}`:`${erste[0].n} gewinnt`;
 seite(`${kopf('Spielende')}<h2>${esc(t)}</h2>${stand()}<div class="unten"><button class="voll" id="neu">Neues Spiel</button></div>`,'',true);S=null;sicher();an('#zurueck',()=>start());an('#neu',wahl)}
-return{da:()=>!!S,start:()=>!S?wahl():S.erg?ergebnis():S.wahl.length?ordnen():zug(),laden,leiste,anderer:neuesLied,dran,knoepfe,verbinde,_s:()=>S}})();
+return{da:()=>!!S,start:()=>!S?wahl():S.erg?ergebnis():S.wahl.length?ordnen():zug(),laden,anderer:neuesLied,dran,knoepfe,verbinde,_s:()=>S}})();
