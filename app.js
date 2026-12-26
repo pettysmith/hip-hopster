@@ -20,9 +20,9 @@ const stoerung=e=>e instanceof Stoerung?e:(console.error(e),new Stoerung('dienst
 /* Startseite */
 function start(fehler){beende();const an1=W.angemeldet(),g=W.geraet(),da=W.eingerichtet();
 seite(`<h1>Hip Hopster</h1>${fehler||!da?`<p class="meldung" role="status">${esc(fehler?fehler.message:'Spotify nicht verfügbar: Die Client-ID ist nicht eingetragen.')}</p>`:''}
-<div class="unten">${an1?`<button class="voll" id="scan">Karte scannen</button><button id="geraet">Abspielgerät: ${esc(g?g.name:'Dieses Gerät')}</button><button id="pruefen">Songs zuordnen (verrät Lösungen)</button><button id="liste">Playlist anlegen (verrät Lösungen)</button><button id="ab">Von Spotify abmelden</button>`
+<div class="unten">${an1?`<button class="voll" id="scan">Karte scannen</button><button id="solo">${SPIEL.da()?'Spiel ohne Karten fortsetzen':'Ohne Karten spielen'}</button><button id="geraet">Abspielgerät: ${esc(g?g.name:'Dieses Gerät')}</button><button id="pruefen">Songs zuordnen (verrät Lösungen)</button><button id="liste">Playlist anlegen (verrät Lösungen)</button><button id="ab">Von Spotify abmelden</button>`
 :`<button class="voll" id="anmelden" ${da?'':'disabled'}>Mit Spotify anmelden</button>`}</div>`,'',true);
-an('#scan',scannen);an('#geraet',geraete);an('#pruefen',zuordnen);an('#liste',()=>playlist());an('#ab',()=>{W.abmelden();start()});an('#anmelden',()=>W.anmelden())}
+an('#scan',scannen);an('#solo',()=>SPIEL.start());an('#geraet',geraete);an('#pruefen',zuordnen);an('#liste',()=>playlist());an('#ab',()=>{W.abmelden();start()});an('#anmelden',()=>W.anmelden())}
 
 /* Karte scannen */
 function scannen(){beende();seite(`${kopf('Karte scannen')}<div class="sucher"><video playsinline muted hidden></video><p id="lage">Kamera startet.</p></div>
@@ -53,25 +53,25 @@ let H=null;
 function beende(){if(!H)return;const h=H;H=null;clearInterval(h.uhr);clearTimeout(h.zaehl);Lage.aus();try{wach?.release()}catch(e){}wach=null;if(h.begonnen)tu(()=>W.pause()).catch(()=>{})}
 let kette=Promise.resolve();const tu=f=>{const p=kette.then(f);kette=p.catch(()=>{});return p};
 function hoeren(k){beende();const h=H={k,z:'laden',song:null,begonnen:false};zeigen();
-const id=kennung(k);if(!id)return fehl(h,new Stoerung('song','Song nicht verfügbar: Er ist noch keinem Song bei Spotify zugeordnet.'));
+if(k.spiel)return SPIEL.laden(h);const id=kennung(k);if(!id)return fehl(h,new Stoerung('song','Song nicht verfügbar: Er ist noch keinem Song bei Spotify zugeordnet.'));
 (async()=>{try{h.song=await W.song(id);await W.vorbereiten();if(H===h&&h.z==='laden')setze(h,'bereit')}catch(e){fehl(h,e)}})()}
 function fehl(h,e){if(H!==h)return;h.fehler=stoerung(e);if(h.begonnen){h.begonnen=false;tu(()=>W.pause()).catch(()=>{})}clearInterval(h.uhr);clearTimeout(h.zaehl);
 if(h.fehler.art==='tippen'){h.sensor=undefined;Lage.aus();return setze(h,'bereit')}setze(h,'fehler')}
 function setze(h,z){if(H!==h||h.z===z)return;h.z=z;zeigen()}
-function zeigen(){const h=H,z=h.z,k=h.k;
+function zeigen(){const h=H,z=h.z,k=h.k,name=k.spiel?SPIEL.dran():'Song',folge=k.spiel?SPIEL.knoepfe(z!=='laden'):`<button class="${z==='fehler'?'':'voll'}" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button>`;
 if(z==='laeuft'){const s=h.song;seite(`<div class="lauf">${s.bild?`<img alt="" src="${esc(s.bild)}">`:''}<div><h3>${esc(s.titel)}</h3><p>${esc(s.interpret)}</p></div><a class="spotify" href="${esc(s.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a></div><div class="unten"><button class="voll" id="pause">Anhalten</button></div>`);
 an('#pause',()=>anhalten(h));return}
-if(z==='fehler'){const a=h.fehler.art,b=a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='geraet'?['Abspielgerät wählen',geraete]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:a==='song'&&!kennung(k)?null:['Erneut versuchen',()=>hoeren(k)];
-seite(`${kopf('Song')}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}<button id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button></div>`);
+if(z==='fehler'){const a=h.fehler.art,b=a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='geraet'?['Abspielgerät wählen',geraete]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:a==='song'&&k.spiel?['Anderen Song ziehen',()=>SPIEL.anderer()]:a==='song'&&!kennung(k)?null:['Erneut versuchen',()=>hoeren(k)];
+seite(`${kopf(name)}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}${k.spiel?'':folge}</div>`);
 if(b)an('#tun',b[1])}
 else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
 const steht=z==='pause'||z==='ende',knopf=z==='bereit'||(z==='pause'&&!h.sensor)||z==='ende';
-seite(`${kopf('Song')}<div class="platte ${z==='startet'?'dreht':''}">${SCHEIBE}<button id="spiel" aria-label="Wiedergabe" ${knopf?'':'disabled'}>${z==='zaehlt'?`<b>${h.rest}</b>`:PLAY}</button></div><p class="mitte" role="status">${esc(T)}</p>
+seite(`${kopf(name)}<div class="platte ${z==='startet'?'dreht':''}">${SCHEIBE}<button id="spiel" aria-label="Wiedergabe" ${knopf?'':'disabled'}>${z==='zaehlt'?`<b>${h.rest}</b>`:PLAY}</button></div><p class="mitte" role="status">${esc(T)}</p>
 ${steht?`<div class="zeit"><span>Gespielt</span><span>${zeit(h.sek||0)} von ${zeit(h.dauer||h.song.dauer)}</span></div>`:''}
-<div class="unten">${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}<button class="voll" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button></div>`);
+<div class="unten">${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}${folge}</div>`);
 an('#spiel',()=>antippen(h));an('#neu',()=>{h.vonVorn=true;h.sek=0;if(h.sensor)zeigen();else antippen(h)});
 const r=$('#laut');if(r)r.onchange=()=>{laut=r.value/100;merke('lautstaerke',laut);if(h.begonnen)tu(()=>W.lautstaerke(laut)).catch(e=>fehl(h,e))}}
-an('#zurueck',()=>start());an('#loesung',()=>loesung(k,h.song));an('#weiter',scannen)}
+an('#zurueck',()=>start());an('#loesung',()=>loesung(k,h.song));an('#weiter',scannen);if(k.spiel)SPIEL.verbinde(h)}
 /* Ein Antippen erlaubt Ton und Lagesensor; beides muss vor dem ersten await geschehen. */
 function antippen(h){W.antippen();const s=h.sensor===undefined?Lage.an():Promise.resolve(h.sensor);h.fehler=null;if(h.z==='ende')h.vonVorn=true;wachHalten();
 s.then(ok=>{if(H!==h)return;h.sensor=ok;if(ok){Lage.f=w=>lage(h,w);setze(h,'wartet');lage(h,Lage.wert)}else{h.rest=5;h.z='zaehlt';zeigen();const t=()=>{if(H!==h)return;if(--h.rest<1)return abspielen(h);zeigen();h.zaehl=setTimeout(t,1000)};h.zaehl=setTimeout(t,1000)}})}
@@ -107,14 +107,14 @@ if(f&&f.art!=='song')break}
 m.querySelectorAll('section>p').forEach(p=>{if(p.textContent==='Suche läuft.')p.textContent='Nicht gesucht: Die Suche wurde abgebrochen.'})}
 
 /* Playlist: Songs suchen, private Playlist anlegen. Der Stand bleibt gespeichert, ein Abbruch lässt sich fortsetzen. */
-let P=lies('playlist-2',{gefunden:{}});const PL=PLAYLIST.songs;
+let P=lies('playlist-3',{gefunden:{}});const PL=PLAYLIST.songs;
 function playlist(fehler){beende();try{wach?.release()}catch(e){}wach=null;const n=Object.keys(P.gefunden).length,fehlt=PL.filter(s=>P.gefunden[s[0]]===0),f=fehler instanceof Stoerung?fehler:null,neu=f?.art==='anmeldung';
 if(P.fertig){const z=n-fehlt.length;seite(`${kopf('Playlist')}<p role="status">Die private Playlist „${esc(PLAYLIST.name)}“ mit ${z} von ${PL.length} Songs ist angelegt.</p><a class="spotify" href="${esc(P.liste.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a>${fehlt.length?`<section><h3>Nicht gefunden</h3><ul>${fehlt.map(s=>`<li>${esc(s[1])}: ${esc(s[2])}, ${s[3]}</li>`).join('')}</ul></section>`:''}<div class="unten"><button id="kopie">Suchergebnis kopieren</button><textarea hidden readonly aria-label="Suchergebnis"></textarea><button id="los">Neue Playlist anlegen</button></div>`);
 an('#kopie',async()=>{const t=PL.map(s=>{const x=P.gefunden[s[0]];return x?[s[0],x.k,x.t,x.i,x.a,x.d,Math.round(x.s)+' s',x.e?'nicht jugendfrei':''].join(' | '):[s[0]+' | nicht gefunden: '+s[1]+', '+s[2],...(P.nah?.[s[0]]||[]).map(x=>'   '+x)].join('\n')}).join('\n');try{await navigator.clipboard.writeText(t);$('#kopie').textContent='Suchergebnis kopiert'}catch(e){const a=$('textarea');a.hidden=false;a.value=t;a.focus();a.select()}})}
 else seite(`${kopf('Playlist')}${f?`<p class="meldung" role="status">${esc(f.message)}</p>`:''}<p>${n?`${n} von ${PL.length} Songs sind gesucht.`:`${PL.length} Songs werden gesucht und als private Playlist „${esc(PLAYLIST.name)}“ gespeichert.`}</p><div class="unten"><button class="voll" id="los">${neu?'Mit Spotify anmelden':n?'Fortsetzen':'Playlist anlegen'}</button></div>`);
 an('#zurueck',()=>start());an('#los',neu?()=>W.anmelden():()=>{if(P.fertig)P={gefunden:{}};anlegen()})}
 async function anlegen(){const ich=seite(`${kopf('Playlist')}<p id="lage" role="status"></p><progress max="${PL.length}" value="0" aria-label="Gesuchte Songs"></progress>`);an('#zurueck',()=>start());wachHalten();
-const warte=ms=>new Promise(r=>setTimeout(r,ms)),sicher=()=>merke('playlist-2',P);
+const warte=ms=>new Promise(r=>setTimeout(r,ms)),sicher=()=>merke('playlist-3',P);
 const geduldig=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(e.art!=='warten'||e.sek>30||i>2)throw e;await warte(e.sek*1000+500);if(ich!==lauf)return}}};
 try{for(const [i,s] of PL.entries()){if(ich!==lauf)return;$('#lage').textContent=`Song ${i+1} von ${PL.length} wird gesucht.`;$('progress').value=i;if(P.gefunden[s[0]]!==undefined)continue;
 let t,nah=[];for(const q of AUSWAHL.suchtext(s)){const l=await geduldig(()=>W.finde(q));if(ich!==lauf)return;t=AUSWAHL.waehle(s,l);nah.push(...l.slice(0,4));await warte(200);if(t)break}
@@ -125,4 +125,4 @@ if(!P.liste){P.liste=await geduldig(()=>W.neuePlaylist(PLAYLIST.name));sicher()}
 if(ich!==lauf)return;await geduldig(()=>W.fuellePlaylist(P.liste.id,u));if(ich!==lauf)return;P.fertig=true;sicher();playlist()}
 catch(e){if(ich!==lauf)return;if(e.art==='song')P={gefunden:{}};playlist(stoerung(e))}}
 
-W.rueckkehr().then(()=>start(),e=>start(stoerung(e)));
+addEventListener('DOMContentLoaded',()=>W.rueckkehr().then(()=>start(),e=>start(stoerung(e))));
