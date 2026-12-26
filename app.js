@@ -107,18 +107,18 @@ if(f&&f.art!=='song')break}
 m.querySelectorAll('section>p').forEach(p=>{if(p.textContent==='Suche läuft.')p.textContent='Nicht gesucht: Die Suche wurde abgebrochen.'})}
 
 /* Playlist: Songs suchen, private Playlist anlegen. Der Stand bleibt gespeichert, ein Abbruch lässt sich fortsetzen. */
-let P=lies('playlist',{gefunden:{}});const PL=PLAYLIST.songs;
+let P=lies('playlist-2',{gefunden:{}});const PL=PLAYLIST.songs;
 function playlist(fehler){beende();try{wach?.release()}catch(e){}wach=null;const n=Object.keys(P.gefunden).length,fehlt=PL.filter(s=>P.gefunden[s[0]]===0),f=fehler instanceof Stoerung?fehler:null,neu=f?.art==='anmeldung';
 if(P.fertig){const z=n-fehlt.length;seite(`${kopf('Playlist')}<p role="status">Die private Playlist „${esc(PLAYLIST.name)}“ mit ${z} von ${PL.length} Songs ist angelegt.</p><a class="spotify" href="${esc(P.liste.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a>${fehlt.length?`<section><h3>Nicht gefunden</h3><ul>${fehlt.map(s=>`<li>${esc(s[1])}: ${esc(s[2])}, ${s[3]}</li>`).join('')}</ul></section>`:''}<div class="unten"><button id="kopie">Suchergebnis kopieren</button><textarea hidden readonly aria-label="Suchergebnis"></textarea><button id="los">Neue Playlist anlegen</button></div>`);
-an('#kopie',async()=>{const t=PL.map(s=>{const x=P.gefunden[s[0]];return x?[s[0],x.k,x.t,x.i,x.a,x.d,Math.round(x.s)+' s',x.e?'nicht jugendfrei':''].join(' | '):s[0]+' | nicht gefunden'}).join('\n');try{await navigator.clipboard.writeText(t);$('#kopie').textContent='Suchergebnis kopiert'}catch(e){const a=$('textarea');a.hidden=false;a.value=t;a.focus();a.select()}})}
+an('#kopie',async()=>{const t=PL.map(s=>{const x=P.gefunden[s[0]];return x?[s[0],x.k,x.t,x.i,x.a,x.d,Math.round(x.s)+' s',x.e?'nicht jugendfrei':''].join(' | '):[s[0]+' | nicht gefunden: '+s[1]+', '+s[2],...(P.nah?.[s[0]]||[]).map(x=>'   '+x)].join('\n')}).join('\n');try{await navigator.clipboard.writeText(t);$('#kopie').textContent='Suchergebnis kopiert'}catch(e){const a=$('textarea');a.hidden=false;a.value=t;a.focus();a.select()}})}
 else seite(`${kopf('Playlist')}${f?`<p class="meldung" role="status">${esc(f.message)}</p>`:''}<p>${n?`${n} von ${PL.length} Songs sind gesucht.`:`${PL.length} Songs werden gesucht und als private Playlist „${esc(PLAYLIST.name)}“ gespeichert.`}</p><div class="unten"><button class="voll" id="los">${neu?'Mit Spotify anmelden':n?'Fortsetzen':'Playlist anlegen'}</button></div>`);
 an('#zurueck',()=>start());an('#los',neu?()=>W.anmelden():()=>{if(P.fertig)P={gefunden:{}};anlegen()})}
 async function anlegen(){const ich=seite(`${kopf('Playlist')}<p id="lage" role="status"></p><progress max="${PL.length}" value="0" aria-label="Gesuchte Songs"></progress>`);an('#zurueck',()=>start());wachHalten();
-const warte=ms=>new Promise(r=>setTimeout(r,ms)),sicher=()=>merke('playlist',P);
+const warte=ms=>new Promise(r=>setTimeout(r,ms)),sicher=()=>merke('playlist-2',P);
 const geduldig=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(e.art!=='warten'||e.sek>30||i>2)throw e;await warte(e.sek*1000+500);if(ich!==lauf)return}}};
 try{for(const [i,s] of PL.entries()){if(ich!==lauf)return;$('#lage').textContent=`Song ${i+1} von ${PL.length} wird gesucht.`;$('progress').value=i;if(P.gefunden[s[0]]!==undefined)continue;
-let t;for(const q of AUSWAHL.suchtext(s)){const l=await geduldig(()=>W.finde(q));if(ich!==lauf)return;t=AUSWAHL.waehle(s,l);await warte(200);if(t)break}
-P.gefunden[s[0]]=t?{k:t.kennung,u:t.uri,t:t.titel,i:t.interpret,a:t.album,d:t.datum,s:t.dauer,e:t.nichtJugendfrei}:0;sicher()}
+let t,nah=[];for(const q of AUSWAHL.suchtext(s)){const l=await geduldig(()=>W.finde(q));if(ich!==lauf)return;t=AUSWAHL.waehle(s,l);nah.push(...l.slice(0,4));await warte(200);if(t)break}
+P.gefunden[s[0]]=t?{k:t.kennung,u:t.uri,t:t.titel,i:t.interpret,a:t.album,d:t.datum,s:t.dauer,e:t.nichtJugendfrei}:0;if(!t)(P.nah||={})[s[0]]=[...new Map(nah.map(x=>[x.kennung,[x.kennung,x.titel,x.interpret,x.album,x.datum,Math.round(x.dauer)+' s',x.spielbar?'':'nicht abspielbar'].join(' / ')])).values()].slice(0,6);sicher()}
 if(ich!==lauf)return;$('#lage').textContent='Playlist wird gespeichert.';$('progress').value=PL.length;const u=PL.map(s=>P.gefunden[s[0]]?.u).filter(Boolean);
 if(!u.length)throw new Stoerung('song','Playlist nicht möglich: Spotify hat keinen der Songs gefunden.');
 if(!P.liste){P.liste=await geduldig(()=>W.neuePlaylist(PLAYLIST.name));sicher()}
