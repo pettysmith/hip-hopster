@@ -14,7 +14,8 @@ let strom=null,lauf=0,leser=false,laut=lies('lautstaerke',.8);
 const $=s=>m.querySelector(s),an=(s,f)=>{const e=$(s);if(e)e.onclick=f};
 function seite(html,grund,strahl){lauf++;if(strom){strom.getTracks().forEach(t=>t.stop());strom=null}
 document.body.className=strahl?'strahl':'';document.documentElement.style.background=grund||'';document.querySelector('meta[name=theme-color]').content=grund||'#ffc62e';m.innerHTML=html;scrollTo(0,0);return lauf}
-const kopf=(t,z='Startseite')=>`<div class="kopf"><h3>${t}</h3><button id="zurueck">${z}</button></div>`;
+const HAUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L1 12h3v9h6v-6h4v6h6v-9h3z"/></svg>';
+const kopf=(t,z='Startseite')=>`<div class="kopf"><h3>${t}</h3><button id="zurueck">${HAUS}<span>${z}</span></button></div>`;
 const stoerung=e=>e instanceof Stoerung?e:(console.error(e),new Stoerung('dienst','Wiedergabe nicht möglich: In der App ist ein Fehler aufgetreten.'));
 
 /* Startseite */
@@ -61,13 +62,13 @@ function setze(h,z){if(H!==h||h.z===z)return;h.z=z;zeigen()}
 function zeigen(){const h=H,z=h.z,k=h.k,name=k.spiel?SPIEL.dran():'Song',folge=k.spiel?SPIEL.knoepfe(z!=='laden'):`<button class="${z==='fehler'?'':'voll'}" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button>`;
 if(z==='laeuft'){const s=h.song;seite(`<div class="lauf">${s.bild?`<img alt="" src="${esc(s.bild)}">`:''}<div><h3>${esc(s.titel)}</h3><p>${esc(s.interpret)}</p></div><a class="spotify" href="${esc(s.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a></div><div class="unten"><button class="voll" id="pause">Anhalten</button></div>`);
 an('#pause',()=>anhalten(h));return}
-if(z==='fehler'){const a=h.fehler.art,b=a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='geraet'?['Abspielgerät wählen',geraete]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:a==='song'&&k.spiel?['Anderen Song ziehen',()=>SPIEL.anderer()]:a==='song'&&!kennung(k)?null:['Erneut versuchen',()=>hoeren(k)];
-seite(`${kopf(name)}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}${k.spiel?'':folge}</div>`);
-if(b)an('#tun',b[1])}
+if(z==='fehler'){const a=h.fehler.art,b=a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:a==='song'&&k.spiel?['Anderen Song ziehen',()=>SPIEL.anderer()]:a==='song'&&!kennung(k)?null:['Erneut versuchen',()=>hoeren(k)];
+seite(`${kopf(name)}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}${a==='geraet'?'<button id="anderes">Abspielgerät wählen</button>':''}${k.spiel?'':folge}</div>`);
+if(b)an('#tun',b[1]);an('#anderes',geraete)}
 else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
 const steht=z==='pause'||z==='ende',knopf=z==='bereit'||(z==='pause'&&!h.sensor)||z==='ende';
 seite(`${kopf(name)}<div class="platte ${z==='startet'?'dreht':''}">${SCHEIBE}<button id="spiel" aria-label="Wiedergabe" ${knopf?'':'disabled'}>${z==='zaehlt'?`<b>${h.rest}</b>`:PLAY}</button></div><p class="mitte" role="status">${esc(T)}</p>
-${steht?`<div class="zeit"><span>Gespielt</span><span>${zeit(h.sek||0)} von ${zeit(h.dauer||h.song.dauer)}</span></div>`:''}
+${k.spiel?SPIEL.leiste():''}${steht?`<div class="zeit"><span>Gespielt</span><span>${zeit(h.sek||0)} von ${zeit(h.dauer||h.song.dauer)}</span></div>`:''}
 <div class="unten">${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}${folge}</div>`);
 an('#spiel',()=>antippen(h));an('#neu',()=>{h.vonVorn=true;h.sek=0;if(h.sensor)zeigen();else antippen(h)});
 const r=$('#laut');if(r)r.onchange=()=>{laut=r.value/100;merke('lautstaerke',laut);if(h.begonnen)tu(()=>W.lautstaerke(laut)).catch(e=>fehl(h,e))}}
@@ -109,6 +110,7 @@ m.querySelectorAll('section>p').forEach(p=>{if(p.textContent==='Suche läuft.')p
 /* Playlist: Songs suchen, private Playlist anlegen. Der Stand bleibt gespeichert, ein Abbruch lässt sich fortsetzen. */
 let P=lies('playlist-3',{gefunden:{}});const PL=PLAYLIST.songs;
 function playlist(fehler){beende();try{wach?.release()}catch(e){}wach=null;const n=Object.keys(P.gefunden).length,fehlt=PL.filter(s=>P.gefunden[s[0]]===0),f=fehler instanceof Stoerung?fehler:null,neu=f?.art==='anmeldung';
+if(P.fertig&&PL.some(s=>P.gefunden[s[0]]===undefined))P.fertig=false;
 if(P.fertig){const z=n-fehlt.length;seite(`${kopf('Playlist')}<p role="status">Die private Playlist „${esc(PLAYLIST.name)}“ mit ${z} von ${PL.length} Songs ist angelegt.</p><a class="spotify" href="${esc(P.liste.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a>${fehlt.length?`<section><h3>Nicht gefunden</h3><ul>${fehlt.map(s=>`<li>${esc(s[1])}: ${esc(s[2])}, ${s[3]}</li>`).join('')}</ul></section>`:''}<div class="unten"><button id="kopie">Suchergebnis kopieren</button><textarea hidden readonly aria-label="Suchergebnis"></textarea><button id="los">Neue Playlist anlegen</button></div>`);
 an('#kopie',async()=>{const t=PL.map(s=>{const x=P.gefunden[s[0]];return x?[s[0],x.k,x.t,x.i,x.a,x.d,Math.round(x.s)+' s',x.e?'nicht jugendfrei':''].join(' | '):[s[0]+' | nicht gefunden: '+s[1]+', '+s[2],...(P.nah?.[s[0]]||[]).map(x=>'   '+x)].join('\n')}).join('\n');try{await navigator.clipboard.writeText(t);$('#kopie').textContent='Suchergebnis kopiert'}catch(e){const a=$('textarea');a.hidden=false;a.value=t;a.focus();a.select()}})}
 else seite(`${kopf('Playlist')}${f?`<p class="meldung" role="status">${esc(f.message)}</p>`:''}<p>${n?`${n} von ${PL.length} Songs sind gesucht.`:`${PL.length} Songs werden gesucht und als private Playlist „${esc(PLAYLIST.name)}“ gespeichert.`}</p><div class="unten"><button class="voll" id="los">${neu?'Mit Spotify anmelden':n?'Fortsetzen':'Playlist anlegen'}</button></div>`);

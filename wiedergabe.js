@@ -34,7 +34,7 @@ if(r.status===403){if(grund==='PREMIUM_REQUIRED'||/premium/i.test(m))throw new S
 if(weg.startsWith('/me/player'))throw new Stoerung('geraet','Gerät nicht steuerbar: Spotify erlaubt die Wiedergabe dort nicht.');
 if(/playlists/.test(weg))throw new Stoerung('anmeldung','Playlist nicht möglich: Die Erlaubnis dafür fehlt in dieser Anmeldung.');
 throw new Stoerung('konto','Konto nicht freigeschaltet: Es ist nicht in der Spotify-App eingetragen.')}
-if(r.status===404){if(weg.startsWith('/me/player'))throw new Stoerung('geraet','Gerät nicht verfügbar: Spotify findet es nicht mehr.');throw new Stoerung('song','Song nicht verfügbar: Spotify kennt ihn nicht mehr.')}
+if(r.status===404){if(weg.startsWith('/me/player')){const e=new Stoerung('geraet','Gerät nicht verfügbar: Spotify findet es nicht mehr.');e.verloren=true;throw e}throw new Stoerung('song','Song nicht verfügbar: Spotify kennt ihn nicht mehr.')}
 if(r.status===429){const sek=+r.headers.get('Retry-After')||60,e=new Stoerung('warten',`Spotify antwortet nicht: Zu viele Anfragen, wieder möglich in ${sek>5400?Math.ceil(sek/3600)+' h':sek>90?Math.ceil(sek/60)+' min':sek+' s'}.`);e.sek=grund==='QUOTA_EXCEEDED'?Infinity:sek;throw e}
 if(r.status===400&&weg.startsWith('/tracks'))throw new Stoerung('song','Song nicht verfügbar: Die Zuordnung zu Spotify ist ungültig.');
 throw new Stoerung('dienst','Spotify nicht verfügbar: Der Dienst meldet eine Störung.')}
@@ -42,19 +42,29 @@ const form=t=>({kennung:t.id,uri:t.uri,titel:t.name,interpret:t.artists.map(a=>a
 const gleich=(t,s)=>!!t&&(t.id===s.kennung||t.linked_from?.id===s.kennung||t.name===s.titel);
 
 /* Wiedergabe im Browser */
-function verbinde(){return bereit||=new Promise((ok,nein)=>{const fehl=(a,t)=>{bereit=null;nein(new Stoerung(a,t))};
-const uhr=setTimeout(()=>fehl('geraet','Dieses Gerät ist nicht bereit: Spotify hat nicht geantwortet.'),20000);
-const bau=()=>{spieler=new Spotify.Player({name:'Hip Hopster',volume:.8,enableMediaSession:false,getOAuthToken:f=>schluessel().then(f,()=>{})});
-spieler.addListener('ready',({device_id})=>{clearTimeout(uhr);hier=device_id;ok(device_id)});spieler.addListener('not_ready',()=>{hier=null;bereit=null});
-const weg=(a,t)=>()=>{clearTimeout(uhr);sperre=new Stoerung(a,t);fehl(a,t)};
+const NAME='Hip Hopster',warte=ms=>new Promise(r=>setTimeout(r,ms));let offen=null,geprueft=0,zuletzt=0;
+function fertig(f){const o=offen;offen=null;if(o){clearTimeout(o.uhr);f(o)}}
+const fehl=(a,t)=>{bereit=null;fertig(o=>o.nein(new Stoerung(a,t)))};
+function bau(){spieler=new Spotify.Player({name:NAME,volume:.8,enableMediaSession:false,getOAuthToken:f=>schluessel().then(f,()=>{})});
+spieler.addListener('ready',({device_id})=>{hier=device_id;geprueft=Date.now();fertig(o=>o.ok(device_id))});spieler.addListener('not_ready',()=>{hier=null;if(!offen)bereit=null});
+const weg=(a,t)=>()=>{sperre=new Stoerung(a,t);fehl(a,t)};
 spieler.addListener('initialization_error',weg('geraet','Dieses Gerät ist nicht nutzbar: Der Browser unterstützt die Wiedergabe von Spotify nicht.'));
 spieler.addListener('authentication_error',weg('anmeldung','Anmeldung abgelaufen: Spotify verlangt eine neue Anmeldung.'));
 spieler.addListener('account_error',weg('premium','Kein Spotify Premium: Dieses Konto kann keine Songs in der App abspielen.'));
 spieler.addListener('playback_error',()=>{sperre=new Stoerung('song','Song nicht verfügbar: Spotify konnte ihn nicht abspielen.')});
 spieler.addListener('autoplay_failed',()=>{sperre=new Stoerung('tippen','Ton gesperrt: Der Browser verlangt ein erneutes Antippen.')});
-if(tippte)spieler.activateElement?.();spieler.connect()};
-if(window.Spotify?.Player)return bau();window.onSpotifyWebPlaybackSDKReady=bau;
-const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{s.remove();clearTimeout(uhr);fehl('internet','Kein Internet: Spotify ist nicht erreichbar.')};document.head.append(s)})}
+if(tippte)spieler.activateElement?.();spieler.connect()}
+function verbinde(){return bereit||=new Promise((ok,nein)=>{offen={ok,nein,uhr:setTimeout(()=>{abbauen();fehl('geraet','Dieses Gerät ist nicht bereit: Spotify hat nicht geantwortet.')},20000)};
+if(spieler)return spieler.connect();if(window.Spotify?.Player)return bau();window.onSpotifyWebPlaybackSDKReady=bau;
+const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{s.remove();fehl('internet','Kein Internet: Spotify ist nicht erreichbar.')};document.head.append(s)})}
+/* Spotify vergisst dieses Gerät nach längerer Pause oder im Hintergrund. Derselbe Player meldet sich dann neu an; so bleibt die Tonfreigabe durch das Antippen erhalten. */
+function neuVerbinden(){try{spieler?.disconnect()}catch(e){}hier=null;bereit=null;return verbinde()}
+function abbauen(){try{spieler?.disconnect()}catch(e){}spieler=null;hier=null;bereit=null}
+async function mitGeraet(f){try{return await f()}catch(e){if(!e.verloren)throw e}
+if(ziel){const l=(await api('/me/player/devices'))?.devices||[],g=l.find(x=>x.id===ziel.id)||l.find(x=>x.name===ziel.name);if(!g?.id)throw new Stoerung('geraet',`„${ziel.name}“ nicht verfügbar: Die Spotify-App ist dort nicht aktiv.`);
+ziel={...ziel,id:g.id};merke('geraet',ziel);await api('/me/player','PUT',{device_ids:[g.id],play:false});await warte(500);return f()}
+await neuVerbinden();await warte(500);try{return await f()}catch(e){if(!e.verloren)throw e}
+await warte(1500);try{return await f()}catch(e){if(e.verloren){abbauen();throw new Stoerung('geraet','Dieses Gerät ist nicht bereit: Spotify findet es nicht mehr.')}throw e}}
 let tippte=false;
 const fernweg=(weg,z={})=>`/me/player/${weg}?`+new URLSearchParams({...z,device_id:ziel?ziel.id:hier});
 function pruefe(){if(sperre){const s=sperre;sperre=null;throw s}}
@@ -69,8 +79,8 @@ if(!p||p.st!==q.get('state'))throw new Stoerung('anmeldung','Anmeldung fehlgesch
 await tausch({grant_type:'authorization_code',code:q.get('code'),redirect_uri:adresse(),code_verifier:p.v})},
 abmelden(){spieler?.disconnect();spieler=null;hier=null;bereit=null;ziel=null;jetzt=null;merke('zugang',null);merke('geraet',null)},
 antippen(){tippte=true;try{spieler?.activateElement?.()}catch(e){}},
-async vorbereiten(){if(!ziel)await verbinde()},
-async geraete(){const d=await api('/me/player/devices');return(d?.devices||[]).filter(g=>g.id&&g.id!==hier).map(g=>({id:g.id,name:g.name,lautstaerke:g.supports_volume!==false,frei:!g.is_restricted}))},
+async vorbereiten(){if(ziel)return;await verbinde();if(Date.now()-geprueft<60000)return;let l;try{l=(await api('/me/player/devices'))?.devices}catch(e){return}geprueft=Date.now();if(l&&!l.some(g=>g.id===hier))await neuVerbinden()},
+async geraete(){const d=await api('/me/player/devices');return(d?.devices||[]).filter(g=>g.id&&g.id!==hier&&g.name!==NAME).map(g=>({id:g.id,name:g.name,lautstaerke:g.supports_volume!==false,frei:!g.is_restricted}))},
 geraet:()=>ziel,waehle(g){ziel=g;merke('geraet',g)},
 lautstaerkeMoeglich:()=>ziel?ziel.lautstaerke:!IOS,
 async song(k){const t=form(await api(`/tracks/${encodeURIComponent(k)}?market=DE`));if(!t.spielbar)throw new Stoerung('song','Song nicht verfügbar: Spotify spielt ihn in Deutschland nicht ab.');return t},
@@ -79,14 +89,14 @@ async finde(q){const d=await api('/search?'+new URLSearchParams({type:'track',ma
 async neuePlaylist(name){const d=await api('/me/playlists','POST',{name,public:false,description:''});return{id:d.id,adresse:d.external_urls?.spotify||'https://open.spotify.com/playlist/'+d.id}},
 /* Der erste Block ersetzt den Inhalt, damit nach einem Abbruch nichts doppelt steht. */
 async fuellePlaylist(id,uris){for(let i=0;i<uris.length;i+=100)await api(`/playlists/${id}/items`,i?'POST':'PUT',{uris:uris.slice(i,i+100)})},
-async spiele(s){sperre=null;if(!ziel)await verbinde();fern=null;jetzt=s;await api(fernweg('play'),'PUT',{uris:[s.uri],position_ms:0})},
+async spiele(s){sperre=null;if(!ziel)await verbinde();fern=null;jetzt=s;zuletzt=0;await mitGeraet(()=>api(fernweg('play'),'PUT',{uris:[s.uri],position_ms:0}))},
 async pause(){if(!ziel)return spieler?.pause();try{await api(fernweg('pause'),'PUT')}catch(e){if(e.art!=='geraet')throw e}finally{if(fern){fern.sek=ort(fern);fern.zeit=Date.now();fern.laeuft=false}}},
-async weiter(){if(!ziel)return spieler?.resume();await api(fernweg('play'),'PUT');fern=null},
-async neustart(){if(!ziel)return spieler?.seek(0);await api(fernweg('seek',{position_ms:0}),'PUT');fern=null},
+async weiter(){if(!ziel&&await spieler?.getCurrentState())return spieler.resume();if(!ziel)await verbinde();await mitGeraet(()=>api(fernweg('play'),'PUT',{uris:[jetzt.uri],position_ms:Math.round(zuletzt*1000)}));fern=null},
+async neustart(){zuletzt=0;if(!ziel)return spieler?.seek(0);await api(fernweg('seek',{position_ms:0}),'PUT');fern=null},
 async lautstaerke(v){if(!ziel)return spieler?.setVolume(v);await api(fernweg('volume',{volume_percent:Math.round(v*100)}),'PUT')},
-async stand(){pruefe();if(!ziel){const z=await spieler?.getCurrentState();if(!z)return{laeuft:false,sek:0,dauer:jetzt?.dauer||0,leer:true};const t=z.track_window.current_track;return{laeuft:!z.paused&&!z.loading,sek:z.position/1000,dauer:z.duration/1000,fremd:!gleich(t,jetzt)}}
+async stand(){pruefe();if(!ziel){const z=await spieler?.getCurrentState();if(!z)return{laeuft:false,sek:0,dauer:jetzt?.dauer||0,leer:true};const t=z.track_window.current_track;if(gleich(t,jetzt))zuletzt=z.position/1000;return{laeuft:!z.paused&&!z.loading,sek:z.position/1000,dauer:z.duration/1000,fremd:!gleich(t,jetzt)}}
 if(!fern||Date.now()-fern.zeit>5000){const d=await api('/me/player');fern=d?.item?{laeuft:d.is_playing,sek:(d.progress_ms||0)/1000,dauer:d.item.duration_ms/1000,fremd:!gleich(d.item,jetzt),zeit:Date.now()}:{laeuft:false,sek:0,dauer:0,leer:true,zeit:Date.now()};if(!fern.laeuft)fern.zeit-=4000}
-return{...fern,sek:ort(fern)}},
-_wieder(){ziel=lies('geraet')}};
+if(!fern.leer&&!fern.fremd)zuletzt=ort(fern);return{...fern,sek:ort(fern)}},
+_wieder(){ziel=lies('geraet');if(ziel?.name===NAME){ziel=null;merke('geraet',null)}}};
 function ort(f){return f.laeuft?Math.min(f.dauer,f.sek+(Date.now()-f.zeit)/1000):f.sek}
 })();

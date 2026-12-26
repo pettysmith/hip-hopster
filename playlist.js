@@ -11,6 +11,7 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [8, "Run-D.M.C.", "It's Tricky", 1986],
 [9, "Eric B. & Rakim", "Paid in Full", 1987],
 [10, "N.W.A", "Straight Outta Compton", 1988],
+[149, "De La Soul", "Me Myself and I", 1989],
 [11, "Public Enemy", "Fight the Power", 1989],
 [12, "Monie Love", "It’s a Shame (My Sister)", 1990],
 [13, "Geto Boys", "Mind Playing Tricks on Me", 1991],
@@ -43,6 +44,7 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [40, "Sabrina Setlur", "Du liebst mich nicht", 1997],
 [41, "The Notorious B.I.G.", "Hypnotize", 1997],
 [42, "Absolute Beginner", "Füchse", 1998],
+[150, "DMX", "Ruff Ryders’ Anthem", 1998],
 [43, "Die Firma", "Die Eine", 1998],
 [44, "Fünf Sterne deluxe", "Dein Herz schlägt schneller", 1998],
 [45, "Jay-Z", "Hard Knock Life (Ghetto Anthem)", 1998],
@@ -60,12 +62,14 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [57, "Eminem", "Stan", 2000],
 [58, "OutKast", "Ms. Jackson", 2000],
 [59, "Torch", "Wir waren mal Stars", 2000],
+[151, "Westberlin Maskulin", "Battlekings", 2000],
 [60, "Brothers Keepers", "Adriano (Letzte Warnung)", 2001],
 [61, "Missy Elliott", "Get Ur Freak On", 2001],
 [62, "Roots Manuva", "Witness (1 Hope)", 2001],
 [63, "Samy Deluxe", "Weck mich auf", 2001],
 [64, "Seeed", "Dickes B", 2001],
 [65, "Eminem", "Lose Yourself", 2002],
+[152, "Frauenarzt & Mr. Long", "Porno Party", 2002],
 [66, "Kool Savas", "Der beste Tag meines Lebens", 2002],
 [67, "Massive Töne", "Cruisen", 2002],
 [68, "Ms. Dynamite", "Dy-Na-Mi-Tee", 2002],
@@ -75,6 +79,7 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [72, "Bushido", "Bei Nacht", 2003],
 [73, "Curse", "Und was ist jetzt?", 2003],
 [74, "Dizzee Rascal", "Fix Up, Look Sharp", 2003],
+[153, "Sido", "Weihnachtssong", 2003],
 [75, "Madvillain", "All Caps", 2004],
 [76, "Sido", "Mein Block", 2004],
 [77, "Snoop Dogg", "Drop It Like It's Hot", 2004],
@@ -93,11 +98,13 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [90, "K.I.Z", "Geld essen (Ausgestopfte Rapper)", 2007],
 [91, "M.I.A.", "Paper Planes", 2007],
 [92, "Massiv", "Wenn der Mond in mein Ghetto kracht", 2007],
+[154, "Lil Wayne", "A Milli", 2008],
 [93, "Peter Fox", "Alles neu", 2008],
 [94, "Casper, Kollegah & Favorite", "Mittelfinger hoch", 2009],
 [95, "Jay-Z", "Empire State of Mind", 2009],
 [96, "Kitty Kat", "Bitchfresse (L.M.S.)", 2009],
 [97, "Marteria", "Verstrahlt", 2010],
+[155, "Morlockk Dilemma", "Der Eiserne Besen", 2010],
 [98, "Wiz Khalifa", "Black and Yellow", 2010],
 [99, "Azealia Banks", "212", 2011],
 [100, "Casper", "So perfekt", 2011],
@@ -107,6 +114,7 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [104, "Le1f", "Wut", 2012],
 [105, "Plan B", "Ill Manors", 2012],
 [106, "Casper", "Im Ascheregen", 2013],
+[156, "Drake", "Started from the Bottom", 2013],
 [107, "Kaaris", "Zoo", 2013],
 [108, "Marteria", "Kids (2 Finger an den Kopf)", 2013],
 [109, "SSIO", "Nuttööö", 2013],
@@ -117,6 +125,7 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [114, "Skepta", "Shutdown", 2015],
 [115, "Stormzy", "Shut Up", 2015],
 [116, "Yung Hurn", "Nein", 2015],
+[157, "Zugezogen Maskulin", "Endlich wieder Krieg", 2015],
 [117, "Úlfur Úlfur", "Brennum allt", 2015],
 [118, "Beginner", "Ahnma", 2016],
 [119, "Bonez MC & RAF Camora", "Palmen aus Plastik", 2016],
@@ -129,6 +138,7 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 [126, "Childish Gambino", "This Is America", 2018],
 [127, "Gzuz", "Was hast du gedacht", 2018],
 [128, "Loredana", "Sonnenbrille", 2018],
+[158, "Travis Scott", "SICKO MODE", 2018],
 [129, "Apache 207", "Roller", 2019],
 [130, "Ebow", "K4L", 2019],
 [131, "Juju", "Vermissen", 2019],
@@ -152,7 +162,7 @@ const PLAYLIST={name:'Hip Hopster 3',songs:[
 /* Wählt aus den Treffern die Originalfassung. Findet sich keine sichere, gilt der Song als nicht gefunden. */
 const AUSWAHL=(()=>{
 const FALSCH=/\b(mix|club mix|tour|in concert|remix|rmx|mixed|live|unplugged|karaoke|instrumental|a ?cappella|acapella|akustik|acoustic|sped up|slowed|nightcore|cover|tribute|originally performed|made famous|re ?recorded|clean|censored|demo|session|commentary|skit)\b/;
-const AUCH={'Boss':['Bo$$'],'Fünf Sterne deluxe':['5 Sterne Deluxe'],'Lauryn Hill':['Ms. Lauryn Hill'],'Reykjavíkurdætur':['Daughters of Reykjavík'],'RAG':['Ruhrpott AG'],'Huss und Hodn':['Huss & Hodn','Huss','Hodn','Retrogott','Hulk Hodn'],'Schwester S.':['Sabrina Setlur'],'Absolute Beginner':['Beginner'],'Beginner':['Absolute Beginner'],'Suprême NTM':['NTM'],'Brothers Keepers':["Brother's Keepers"]};
+const AUCH={'Westberlin Maskulin':['Taktloss','Kool Savas'],'Frauenarzt & Mr. Long':['Frauenarzt','Mr. Long','DJ Reckless'],'Boss':['Bo$$'],'Fünf Sterne deluxe':['5 Sterne Deluxe'],'Lauryn Hill':['Ms. Lauryn Hill'],'Reykjavíkurdætur':['Daughters of Reykjavík'],'RAG':['Ruhrpott AG'],'Huss und Hodn':['Huss & Hodn','Huss','Hodn','Retrogott','Hulk Hodn'],'Schwester S.':['Sabrina Setlur'],'Absolute Beginner':['Beginner'],'Beginner':['Absolute Beginner'],'Suprême NTM':['NTM'],'Brothers Keepers':["Brother's Keepers"]};
 const glatt=s=>s.toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.'’‘`´]/g,'').replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const eng=s=>glatt(s).replace(/^the /,'').replace(/ /g,'');
 const kern=s=>{const k=s.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\s[-–]\s.*$/,'').replace(/\s(feat|ft)\.?\s.*$/i,'').trim();return k||s};

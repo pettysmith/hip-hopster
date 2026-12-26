@@ -2,7 +2,7 @@
 @font-face{font-family:Bowlby;src:url(schrift/bowlby.woff2)}
 /* Grundmaß 8 px: Abstände sind Vielfache davon, ein Radius für alle Flächen, eine linke Kante. */
 :root{--u:8px;--tinte:#161214;--papier:#fff7e8;--gelb:#ffc62e;--gelb2:#ffb000;--r:8px;--rand:24px;--strahlen:repeating-conic-gradient(var(--gelb) 0deg 7.5deg,var(--gelb2) 7.5deg 15deg)}
-*{box-sizing:border-box;margin:0}
+*,*::before,*::after{box-sizing:border-box}*{margin:0}
 html{background:var(--gelb);color:var(--tinte);font:400 17px/24px Archivo,Arial,sans-serif;-webkit-text-size-adjust:100%;overflow:hidden auto}
 body{min-height:100dvh;overflow:clip}
 body.strahl::before{content:"";position:fixed;z-index:-1;left:50%;top:45%;width:250vmax;height:250vmax;transform:translate(-50%,-50%);background:var(--strahlen)}
@@ -11,7 +11,7 @@ main{max-width:432px;min-height:100dvh;margin:0 auto;padding:var(--rand);display
 h1{font:400 min(12.3vw,48px)/52px Bowlby,"Arial Black",sans-serif;letter-spacing:-.02em;margin-left:-3px}
 h2{font:400 28px/32px Bowlby,"Arial Black",sans-serif;overflow-wrap:anywhere}
 h3{font-weight:700;font-size:17px;line-height:24px}
-a{color:inherit;text-underline-offset:3px}
+a{color:inherit;text-decoration:none}
 .klein{font-size:15px;line-height:20px}
 .unten{margin-top:auto;display:grid;gap:8px}
 button,input[type=text]{font:700 17px/24px Archivo,Arial,sans-serif;border-radius:var(--r);min-height:56px;width:100%;padding:0 20px;border:2px solid var(--tinte);background:none;color:inherit;text-align:left;cursor:pointer}
@@ -20,7 +20,7 @@ button.voll{background:var(--tinte);color:var(--papier)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .kopf{display:flex;justify-content:space-between;align-items:center;height:44px;gap:16px}
-.kopf button{width:auto;min-height:44px;padding:0;border:0;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.kopf button{width:auto;min-height:44px;padding:0 12px;font-size:15px;line-height:20px;display:flex;align-items:center;gap:8px}.kopf button svg{width:18px;height:18px;fill:currentColor}
 .meldung{background:var(--papier);border-radius:var(--r);padding:16px 20px}
 /* Karte scannen */
 .sucher{position:relative;aspect-ratio:1;background:var(--tinte);color:var(--papier);border-radius:var(--r);overflow:hidden;display:grid;place-items:center;text-align:center}
@@ -44,6 +44,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--tinte);margin:0}
 /* Laufender Song: Pflichtangaben von Spotify, nur bei umgedrehtem Telefon zu sehen */
 .lauf{display:grid;gap:16px}.lauf img{width:100%;aspect-ratio:1;border-radius:8px;display:block;background:var(--gelb2)}
 .spotify{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}.spotify svg{width:24px;height:24px}
+a.spotify{min-height:56px;padding:0 20px;border:2px solid var(--tinte);border-radius:var(--r)}
 /* Auflösung */
 .jahr{font:400 min(26.6vw,104px)/84px Bowlby,"Arial Black",sans-serif;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:lining-nums}
 .buehne{position:relative;height:272px;margin:0 calc(var(--rand)*-1);overflow:hidden;display:grid;place-items:center}
@@ -63,14 +64,27 @@ progress{width:100%;height:16px;accent-color:var(--tinte)}
 .kopf h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kopf button{flex:none}
 .feld{display:grid;gap:8px}.feld input{background:var(--papier)}.feld input::placeholder{font-weight:400;color:#6b6257;opacity:1}
 .zahlen{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.zahlen button{padding:0;text-align:center}
-.stand li{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;gap:16px;border-bottom:2px solid currentColor;padding:8px 0;font-variant-numeric:tabular-nums}
-.stand b{font-weight:400;overflow-wrap:anywhere}.stand li[aria-current] b{font-weight:700}.stand span:last-child{text-align:right}
-.reihe{display:grid;gap:8px;list-style:none;padding:0}
-.karte{border-radius:var(--r);border:2px solid var(--tinte);padding:6px 18px;display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:16px;font-size:15px;line-height:20px;min-height:56px;align-content:center}
-.karte b{grid-row:span 2;align-self:center;font:400 28px/32px Bowlby,"Arial Black",sans-serif}
-.karte span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.karte b+span{font-weight:700}
-.platz{border-style:dashed;min-height:44px;font-size:16px}
+.stand li{display:grid;grid-template-columns:minmax(0,1fr) auto 84px;gap:12px;align-items:center;border-bottom:2px solid currentColor;padding:8px 0;font-variant-numeric:tabular-nums}
+.stand b{font-weight:400;overflow-wrap:anywhere}.stand li[aria-current] b{font-weight:700}.stand span{text-align:right}.stand li>span:last-child:not(.chips){grid-column:2/4}
+/* Zeitstrahl: Achse mit Punkten links, Karten und Stellen rechts davon */
+.reihe{position:relative;display:grid;gap:8px;list-style:none;padding:0 0 0 32px}
+.reihe::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--tinte)}
+.reihe li{position:relative;min-width:0}
+.reihe li::before{content:"";position:absolute;left:-32px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;border:4px solid var(--tinte);background:var(--f,var(--gelb))}
+.reihe .stelle::before{width:12px;height:12px;left:-28px;margin-top:-6px;background:var(--tinte)}
+.karte div{position:relative;height:112px;overflow:hidden;border:2px solid var(--tinte);border-radius:var(--r);padding:10px 84px 10px 18px;background:repeating-conic-gradient(from 3deg at calc(100% - 22px) 50%,var(--f) 0deg 7.5deg,color-mix(in srgb,var(--f) 78%,#fff7e8) 7.5deg 15deg)}
+.karte .vinyl{position:absolute;right:-38px;top:-6px;width:120px;height:120px}
+.karte b{display:block;font:400 40px/44px Bowlby,"Arial Black",sans-serif;letter-spacing:-.02em;margin-left:-2px}
+.karte span{display:block;font-size:15px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.karte b+span{font-weight:700;font-size:17px;line-height:22px}
+.platz{border-style:dashed;min-height:48px;font-size:16px;padding:0 16px;display:flex;align-items:center;gap:12px;background:var(--gelb)}.platz>svg{width:20px;height:20px;fill:currentColor;flex:none}.platz>.chip{width:28px;height:28px;margin:0 -4px}
+.jahre{display:flex;list-style:none;padding:0;border:2px solid var(--tinte);border-radius:var(--r);overflow:hidden}
+.jahre li{flex:1 1 0;min-width:0;padding:8px 0;text-align:center;font-weight:700;font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}.jahre li+li{border-left:2px solid var(--tinte)}
+/* Chips */
+.chip{width:28px;height:28px;flex:none;display:block}
+.chips{display:flex;justify-content:flex-end;align-items:center;min-height:28px}.chips .chip+.chip{margin-left:-14px}.chips i{width:28px;height:28px;border-radius:50%;border:2px dashed currentColor;opacity:.5}
+.mitchip{display:flex;align-items:center;gap:8px}.mitchip .chip{margin:-4px 0}
 .klebt{position:sticky;top:0;z-index:2;background:var(--gelb);display:grid;gap:8px;margin:0 calc(var(--rand)*-1);padding:8px var(--rand)}
-.wer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wer button{min-height:44px;padding:0 12px;font-size:15px;line-height:20px;overflow-wrap:anywhere}
+.wer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wer button{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:48px;padding:0 12px;font-size:15px;line-height:20px;overflow:hidden}.wer button>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wer .chips{flex:none}.wer .chip,.wer .chips i{width:24px;height:24px}.wer .chips .chip+.chip{margin-left:-16px}
 .buehne svg.scheibe{width:240px;height:240px}
 .tafel button{border-color:var(--papier)}.tafel button[aria-pressed=true]{background:var(--papier);color:var(--tinte)}
+@media(max-width:359px){.kopf button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
