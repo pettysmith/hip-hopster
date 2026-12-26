@@ -87,7 +87,7 @@ function antippen(h){W.antippen();const s=h.sensor===undefined?Lage.an():Promise
 s.then(ok=>{if(H!==h)return;h.sensor=ok;if(ok){Lage.f=w=>lage(h,w);setze(h,'wartet');lage(h,Lage.wert)}else{h.rest=5;h.z='zaehlt';zeigen();const t=()=>{if(H!==h)return;if(--h.rest<1)return abspielen(h);zeigen();h.zaehl=setTimeout(t,1000)};h.zaehl=setTimeout(t,1000)}})}
 function lage(h,w){if(H!==h)return;if(w<-.85&&(h.z==='wartet'||h.z==='pause'))abspielen(h);else if(w>-.5&&(h.z==='laeuft'||h.z==='startet'))anhalten(h)}
 function abspielen(h){setze(h,'startet');const neu=!h.begonnen,vorn=h.vonVorn;h.vonVorn=false;
-tu(async()=>{if(H!==h||h.z!=='startet')return;if(neu||h.zuEnde){h.begonnen=true;h.zuEnde=false;await W.spiele(h.song);if(W.lautstaerkeMoeglich())await W.lautstaerke(laut)}else{if(vorn)await W.neustart();await W.weiter()}
+tu(async()=>{if(H!==h||h.z!=='startet')return;if(neu||h.zuEnde){h.begonnen=true;h.zuEnde=false;await W.spiele(h.song);if(W.lautstaerkeMoeglich())await W.lautstaerke(laut).catch(e=>{if(e.art!=='geraet')throw e})}else{if(vorn)await W.neustart();await W.weiter()}
 if(H!==h)return;const bis=Date.now()+12000;clearInterval(h.uhr);let zu=false;h.uhr=setInterval(async()=>{if(zu)return;zu=true;try{const s=await W.stand();if(H!==h)return;
 if(h.z==='startet'){if(s.laeuft&&!s.fremd)setze(h,'laeuft');else if(Date.now()>bis)throw new Stoerung('dienst','Wiedergabe nicht möglich: Spotify hat den Song nicht gestartet.')}
 else if(h.z==='laeuft'){if(s.fremd||!s.laeuft){clearInterval(h.uhr);if(s.fremd)tu(()=>W.pause()).catch(()=>{});
