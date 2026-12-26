@@ -16,7 +16,12 @@ const adresse=()=>location.origin+location.pathname;
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 let spieler=null,hier=null,ziel=null,bereit=null,jetzt=null,fern=null,sperre=null;
 
-async function hole(u,o){try{return await fetch(u,o)}catch(e){throw new Stoerung('internet','Kein Internet: Spotify ist nicht erreichbar.')}}
+/* Auf dem iPhone reißen ruhende Verbindungen ab, die erste Anfrage danach scheitert dann trotz Internet. Deshalb bis zu vier Versuche; nur das Anlegen einer Playlist wird nicht wiederholt, damit keine doppelt entsteht. */
+const SCHRITT=[['/api/token','bei der Anmeldung'],['/search','bei der Songsuche'],['/tracks/','beim Laden des Songs'],['/playlists','beim Speichern der Playlist'],['/devices','bei der Gerätesuche'],['','bei der Wiedergabe']];
+async function hole(u,o={}){const pausen=u.endsWith('/me/playlists')?[]:[300,1000,2500];
+for(let i=0;;i++){const c=new AbortController(),uhr=setTimeout(()=>c.abort(),10000);
+try{return await fetch(u,{...o,signal:c.signal})}catch(e){console.warn('Abruf',u.split('?')[0],String(e));if(navigator.onLine===false||i>=pausen.length)throw new Stoerung('internet',navigator.onLine===false?'Kein Internet: Das Gerät ist nicht verbunden.':`Spotify nicht erreichbar: Die Verbindung brach ${SCHRITT.find(x=>u.includes(x[0]))[1]} ab.`)}finally{clearTimeout(uhr)}
+await new Promise(r=>setTimeout(r,pausen[i]))}}
 async function tausch(werte){const r=await hole(KONTO+'/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:EINSTELLUNGEN.clientId,...werte})});
 const d=await r.json().catch(()=>({}));if(!r.ok){if(r.status<500){merke('zugang',null);throw new Stoerung('anmeldung',d.error==='invalid_grant'?'Anmeldung abgelaufen: Spotify verlangt eine neue Anmeldung.':'Anmeldung fehlgeschlagen: Spotify hat sie abgelehnt.')}throw new Stoerung('dienst','Spotify nicht verfügbar: Der Dienst meldet eine Störung.')}
 const alt=lies('zugang')||{};merke('zugang',{zugriff:d.access_token,erneuern:d.refresh_token||alt.erneuern,bis:Date.now()+d.expires_in*1000});return d.access_token}
@@ -56,7 +61,7 @@ spieler.addListener('autoplay_failed',()=>{sperre=new Stoerung('tippen','Ton ges
 if(tippte)spieler.activateElement?.();spieler.connect()}
 function verbinde(){return bereit||=new Promise((ok,nein)=>{offen={ok,nein,uhr:setTimeout(()=>{abbauen();fehl('geraet','Dieses Gerät ist nicht bereit: Spotify hat nicht geantwortet.')},20000)};
 if(spieler)return spieler.connect();if(window.Spotify?.Player)return bau();window.onSpotifyWebPlaybackSDKReady=bau;
-const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{s.remove();fehl('internet','Kein Internet: Spotify ist nicht erreichbar.')};document.head.append(s)})}
+const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{s.remove();fehl('internet',navigator.onLine===false?'Kein Internet: Das Gerät ist nicht verbunden.':'Spotify nicht erreichbar: Der Player konnte nicht geladen werden.')};document.head.append(s)})}
 /* Spotify vergisst dieses Gerät nach längerer Pause oder im Hintergrund. Derselbe Player meldet sich dann neu an; so bleibt die Tonfreigabe durch das Antippen erhalten. */
 function neuVerbinden(){try{spieler?.disconnect()}catch(e){}hier=null;bereit=null;return verbinde()}
 function abbauen(){try{spieler?.disconnect()}catch(e){}spieler=null;hier=null;bereit=null}
