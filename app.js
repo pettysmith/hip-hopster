@@ -45,10 +45,11 @@ function start(fehler){beende();const an1=W.angemeldet(),g=W.geraet(),da=W.einge
 seite(`<h1>Hip Hopster</h1>${fehler||!da?`<p class="meldung" role="status">${esc(fehler?fehler.message:'Spotify nicht verfügbar: Die Client-ID ist nicht eingetragen.')}</p>`:''}
 <div class="unten">${an1?`<button class="voll" id="scan">Karte scannen</button><button id="solo">${SPIEL.da()?'Spiel ohne Karten fortsetzen':'Ohne Karten spielen'}</button><button id="einf">Einführung</button><button id="regeln">Spielregeln</button><button id="geraet">Abspielgerät: ${esc(g?g.name:'Dieses Gerät')}</button><button id="pruefen">Falsche Songs korrigieren (verrät Lösungen)</button><button id="liste">Playlist in Spotify anlegen (verrät Lösungen)</button><button id="ab">Von Spotify abmelden</button>`
 :`<button class="voll" id="anmelden" ${da?'':'disabled'}>Mit Spotify anmelden</button><button id="einf">Einführung</button><button id="regeln">Spielregeln</button>`}</div>`,'',true);
-an('#scan',scannen);an('#einf',()=>einfuehrung());an('#regeln',()=>{seite(`${kopf('Spielregeln')}<div class="regeln">${REGELN}</div>`);an('#zurueck',()=>start())});an('#solo',()=>SPIEL.start());an('#geraet',geraete);an('#pruefen',()=>zuordnen());an('#liste',()=>playlist());an('#ab',()=>{W.abmelden();start()});an('#anmelden',()=>W.anmelden())}
+an('#scan',()=>scannen());an('#einf',()=>einfuehrung());an('#regeln',()=>{seite(`${kopf('Spielregeln')}<div class="regeln">${REGELN}</div>`);an('#zurueck',()=>start())});an('#solo',()=>SPIEL.start());an('#geraet',geraete);an('#pruefen',()=>zuordnen());an('#liste',()=>playlist());an('#ab',()=>{W.abmelden();start()});an('#anmelden',()=>W.anmelden())}
 
 /* Karte scannen */
-function scannen(){beende();seite(`${kopf('Karte scannen')}<div class="sucher"><video playsinline muted hidden></video><p id="lage">Kamera startet.</p></div>
+/* weiter: Nach „Nächste Karte scannen“ liegt die letzte Karte oft noch im Bild. Sie öffnet sich erst wieder, wenn sie kurz daraus verschwunden war. */
+let gescannt='';function scannen(weiter){beende();if(weiter!==true)gescannt='';seite(`${kopf('Karte scannen')}<div class="sucher"><video playsinline muted hidden></video><p id="lage">Kamera startet.</p></div>
 <p id="hinweis" class="meldung" role="status" hidden></p><div class="unten"><div class="code"><input type="text" id="code" aria-label="Kartencode" placeholder="Kartencode, 4 Zeichen" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><button disabled>Öffnen</button></div></div>`);
 an('#zurueck',()=>start());const inp=$('#code'),b=$('.code button');
 inp.oninput=()=>{b.disabled=inp.value.trim().length!==4;$('#hinweis').hidden=true};b.onclick=()=>oeffnen(inp.value);inp.onkeydown=e=>{if(e.key==='Enter'&&!b.disabled)oeffnen(inp.value)};kamera()}
@@ -58,11 +59,12 @@ if(!navigator.mediaDevices?.getUserMedia)return aus('Der Browser gibt sie nur ü
 let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}})}catch(e){return aus(e.name==='NotAllowedError'?'Der Zugriff ist nicht erlaubt.':e.name==='NotFoundError'?'Das Gerät hat keine Kamera.':'Eine andere App verwendet sie.')}
 if(ich!==lauf){s.getTracks().forEach(t=>t.stop());return}
 strom=s;v.srcObject=s;try{await v.play()}catch(e){}v.hidden=false;lage.hidden=true;
-const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let letzter='';
+const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let letzter=gescannt,ohne=0,seit=0;const nochDa='Karte bereits gescannt: Sie liegt noch vor der Kamera.';
 if(!leser){ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,a)=>p.endsWith('.wasm')?new URL('leser.wasm',document.baseURI).href:a+p}});leser=true}
 const takt=async()=>{if(ich!==lauf)return;if(v.videoWidth){const q=Math.min(v.videoWidth,v.videoHeight),z=Math.min(720,q);c.width=c.height=z;x.drawImage(v,(v.videoWidth-q)/2,(v.videoHeight-q)/2,q,q,0,0,z,z);
 let r;try{[r]=await ZXingWASM.readBarcodes(x.getImageData(0,0,z,z),{formats:['QRCode'],tryHarder:true,maxNumberOfSymbols:1})}catch(e){s.getTracks().forEach(t=>t.stop());v.hidden=true;return aus('Der Kartenleser konnte nicht geladen werden.')}
-if(ich!==lauf)return;if(r?.text&&r.text!==letzter){letzter=r.text;if(oeffnen(r.text))return}}setTimeout(takt,120)};takt()}
+if(ich!==lauf)return;const t=r?.text||'',h=$('#hinweis');
+if(!t){if(++ohne>4){letzter='';seit=0;if(h.textContent===nochDa)h.hidden=true}}else{ohne=0;if(t!==letzter){letzter=t;gescannt=t;if(oeffnen(t))return}else if(t===gescannt&&++seit>8&&h.hidden&&Object.hasOwn(STAPEL.codes,t.trim().toUpperCase())){h.textContent=nochDa;h.hidden=false}}}setTimeout(takt,120)};takt()}
 
 /* Lage des Telefons: -1 Bildschirm unten, +1 Bildschirm oben */
 const Lage={wert:null,da:false,_h(e){if(e.beta==null)return;Lage.da=true;const r=Math.PI/180;Lage.wert=Math.cos(e.beta*r)*Math.cos(e.gamma*r);Lage.f?.(Lage.wert)},f:null,
@@ -84,10 +86,14 @@ if(k.spiel)return SPIEL.laden(h);
 function fehl(h,e){if(H!==h)return;h.fehler=stoerung(e);if(h.begonnen){h.begonnen=false;tu(()=>W.pause()).catch(()=>{})}clearInterval(h.uhr);clearTimeout(h.zaehl);
 if(h.fehler.art==='tippen'){h.sensor=undefined;Lage.aus();return setze(h,'bereit')}setze(h,'fehler')}
 function setze(h,z){if(H!==h||h.z===z)return;h.z=z;zeigen()}
-function zeigen(){const h=H,z=h.z,k=h.k,name=k.spiel?SPIEL.dran():'Song',folge=k.spiel?SPIEL.knoepfe(z!=='laden'):`<button class="${z==='fehler'?'':'voll'}" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button>`;
+/* Song einer offenen Karte abspielen: malen(h) zeigt jeden neuen Zustand an. */
+function nachhoeren(k,malen){beende();W.antippen();const h=H={k,z:'laden',song:null,begonnen:false,um:false,malen};wachHalten();zeigen();
+(async()=>{try{const id=await suchen(k,()=>H===h);if(H!==h)return;if(!id)throw new Stoerung('song',NICHT);h.song=await songLaden(k,id);if(H!==h)return;await W.vorbereiten();if(H===h)abspielen(h)}catch(e){fehl(h,e)}})()}
+const anmeldeHilfe=a=>a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:null;
+function zeigen(){if(H.malen)return H.malen(H);const h=H,z=h.z,k=h.k,name=k.spiel?SPIEL.dran():'Song',folge=k.spiel?SPIEL.knoepfe(z!=='laden'):`<button class="${z==='fehler'?'':'voll'}" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button>`;
 if(z==='laeuft'&&(h.um||h.daten)){const s=h.song;seite(`<div class="lauf">${s.bild?`<img alt="" src="${esc(s.bild)}">`:''}<div><h3>${esc(s.titel)}</h3><p>${esc(s.interpret)}</p></div><a class="spotify" href="${esc(s.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a></div><div class="unten"><button class="voll" id="pause">Anhalten</button></div>`);
 an('#pause',()=>anhalten(h));return}
-if(z==='fehler'){const a=h.fehler.art,b=a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:a==='song'&&k.spiel?['Anderen Song ziehen',()=>SPIEL.anderer()]:['Erneut versuchen',()=>hoeren(k)];
+if(z==='fehler'){const a=h.fehler.art,b=anmeldeHilfe(a)||(a==='song'&&k.spiel?['Anderen Song ziehen',()=>SPIEL.anderer()]:['Erneut versuchen',()=>hoeren(k)]);
 seite(`${kopf(name)}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}${a==='geraet'?'<button id="anderes">Abspielgerät wählen</button>':''}${k.spiel?'':folge}</div>`);
 if(b)an('#tun',b[1]);an('#anderes',geraete)}
 else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:h.um?'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.':'Wiedergabe antippen.',laeuft:'Der Song läuft.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
@@ -98,7 +104,7 @@ ${wahl?`<div class="paar" role="group" aria-label="Telefon beim Hören">${[[true
 <div class="unten">${halt?'<button id="daten">Songdaten zeigen (verrät Lösung)</button>':''}${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}${folge}</div>`);
 an('#spiel',()=>halt?anhalten(h):antippen(h));an('#daten',()=>{h.daten=true;zeigen()});m.querySelectorAll('[data-um]').forEach(b=>b.onclick=()=>{h.um=b.dataset.um==='true';merke(UM(k),h.um);zeigen()});an('#neu',()=>{h.vonVorn=true;h.sek=0;if(h.sensor)zeigen();else antippen(h)});
 const r=$('#laut');if(r)r.onchange=()=>{laut=r.value/100;merke('lautstaerke',laut);if(h.begonnen)tu(()=>W.lautstaerke(laut)).catch(e=>fehl(h,e))}}
-an('#zurueck',()=>start());an('#loesung',()=>loesung(k,h.song));an('#weiter',scannen);if(k.spiel)SPIEL.verbinde(h)}
+an('#zurueck',()=>start());an('#loesung',()=>loesung(k,h.song));an('#weiter',()=>scannen(true));if(k.spiel)SPIEL.verbinde(h)}
 /* Ein Antippen erlaubt Ton und Lagesensor; beides muss vor dem ersten await geschehen. */
 function antippen(h){W.antippen();h.daten=false;if(!h.um){h.fehler=null;h.sensor=undefined;if(h.z==='ende')h.vonVorn=true;wachHalten();return abspielen(h)}const s=h.sensor===undefined?Lage.an():Promise.resolve(h.sensor);h.fehler=null;if(h.z==='ende')h.vonVorn=true;wachHalten();
 s.then(ok=>{if(H!==h)return;h.sensor=ok;if(ok){Lage.f=w=>lage(h,w);setze(h,'wartet');lage(h,Lage.wert)}else{h.rest=5;h.z='zaehlt';zeigen();const t=()=>{if(H!==h)return;if(--h.rest<1)return abspielen(h);zeigen();h.zaehl=setTimeout(t,1000)};h.zaehl=setTimeout(t,1000)}})}
@@ -116,7 +122,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&H&&(H.z===
 /* Auflösung einer gescannten Karte */
 function loesung(k,song){beende();const rot=song?.nichtJugendfrei??zuordnung[k.id]?.nichtJugendfrei;
 seite(`${kopf('Auflösung')}${SPIEL.spielkarte(k.nr)}<div class="danach">${rot?'<p class="klein">Text nicht jugendfrei</p>':''}</div><div class="unten danach"><button class="voll" id="weiter">Nächste Karte scannen</button></div>`);
-SPIEL.umdrehen();an('#zurueck',()=>start());an('#weiter',scannen)}
+SPIEL.umdrehen();an('#zurueck',()=>start());an('#weiter',()=>scannen(true))}
 
 /* Abspielgerät */
 async function geraete(){beende();const ich=seite(`${kopf('Abspielgerät')}<p id="lage">Geräte werden gesucht.</p>`);an('#zurueck',()=>start());
