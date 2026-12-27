@@ -65,12 +65,16 @@ const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-play
 /* Spotify vergisst dieses Gerät nach längerer Pause oder im Hintergrund. Derselbe Player meldet sich dann neu an; so bleibt die Tonfreigabe durch das Antippen erhalten. */
 function neuVerbinden(){try{spieler?.disconnect()}catch(e){}hier=null;bereit=null;return verbinde()}
 function abbauen(){try{spieler?.disconnect()}catch(e){}spieler=null;hier=null;bereit=null}
-/* Startbefehl f(album). Spotify lehnt manche Starts ab (403), teils nur den Start eines einzelnen Songs. Dann folgt der Start über das Album, danach mit neu angemeldetem Gerät beides noch einmal. */
-async function mitGeraet(f){const start=async()=>{let e;for(const album of jetzt.albumUri?[false,true]:[false]){if(album)await warte(500);try{await f(album);return null}catch(x){if(!x.verloren&&!x.abgelehnt)throw x;e=x;if(x.verloren)break}}return e};
+/* Startbefehl f(album). Spotify lehnt manche Starts ab (403), Ursache ungeklärt. Nach jeder Ablehnung: Läuft der Song trotzdem? Sonst folgt der Start über das Album, danach beides noch einmal, zuerst nach ausdrücklicher Übertragung der Wiedergabe auf das Gerät, dann mit neu angemeldetem Gerät. */
+async function spieltDoch(){await warte(500);try{if(!ziel){const z=await spieler?.getCurrentState();return!!z&&!z.paused&&gleich(z.track_window.current_track,jetzt)}
+const d=await api('/me/player');return!!d?.is_playing&&gleich(d.item,jetzt)}catch(e){return false}}
+async function uebertrage(id){try{await api('/me/player','PUT',{device_ids:[id],play:false})}catch(x){if(!x.abgelehnt&&!x.verloren)throw x}await warte(500)}
+async function mitGeraet(f){const start=async()=>{let e;for(const album of jetzt.albumUri?[false,true]:[false]){try{await f(album);return null}catch(x){if(!x.verloren&&!x.abgelehnt)throw x;e=x;if(x.verloren)break;if(await spieltDoch())return null}}return e};
 let e=await start();if(!e)return;
 if(ziel){const l=(await api('/me/player/devices'))?.devices||[],g=l.find(x=>x.id===ziel.id)||l.find(x=>x.name===ziel.name);if(!g?.id)throw new Stoerung('geraet',`„${ziel.name}“ nicht verfügbar: Die Spotify-App ist dort nicht aktiv.`);
-ziel={...ziel,id:g.id};merke('geraet',ziel);try{await api('/me/player','PUT',{device_ids:[g.id],play:false})}catch(x){if(!x.abgelehnt)throw x}await warte(500);if(e=await start())throw e;return}
-await neuVerbinden();await warte(500);e=await start();if(!e)return;
+ziel={...ziel,id:g.id};merke('geraet',ziel);await uebertrage(g.id);if(e=await start())throw e;return}
+if(e.abgelehnt){await uebertrage(hier);e=await start();if(!e)return}
+const abgelehnt=e.abgelehnt;await neuVerbinden();await warte(500);if(abgelehnt)await uebertrage(hier);e=await start();if(!e)return;
 await warte(1500);e=await start();if(!e)return;
 if(e.verloren){abbauen();throw new Stoerung('geraet','Dieses Gerät ist nicht bereit: Spotify findet es nicht mehr.')}throw e}
 const abspiel=sek=>album=>api(fernweg('play'),'PUT',{...(album?{context_uri:jetzt.albumUri,offset:{uri:jetzt.uri}}:{uris:[jetzt.uri]}),position_ms:Math.round(sek*1000)});

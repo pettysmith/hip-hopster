@@ -105,11 +105,11 @@ function setze(h,z){if(H!==h||h.z===z)return;h.z=z;zeigen()}
 function nachhoeren(k,malen){beende();W.antippen();const h=H={k,z:'laden',song:null,begonnen:false,um:false,malen};wachHalten();zeigen();
 (async()=>{try{const id=await suchen(k,()=>H===h);if(H!==h)return;if(!id)throw new Stoerung('song',NICHT);h.song=await songLaden(k,id);if(H!==h)return;await W.vorbereiten();if(H===h)abspielen(h)}catch(e){fehl(h,e)}})()}
 const anmeldeHilfe=a=>a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:null;
-function zeigen(){if(H.malen)return H.malen(H);const h=H,z=h.z,k=h.k,name=k.spiel?SPIEL.dran():'Song',folge=k.spiel?SPIEL.knoepfe(z!=='laden'):`<button class="${z==='fehler'?'':'voll'}" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button>`;
+function zeigen(){if(H.malen)return H.malen(H);const h=H,z=h.z,k=h.k,name=k.spiel?SPIEL.dran():'Song',folge=k.spiel?SPIEL.knoepfe(z!=='laden',h.gehoert):`<button class="${z==='fehler'?'':'voll'}" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button>`;
 if(z==='laeuft'&&(h.um||h.daten)){const s=h.song;seite(`<div class="lauf">${s.bild?`<img alt="" src="${esc(s.bild)}">`:''}<div><h3>${esc(s.titel)}</h3><p>${esc(s.interpret)}</p></div><a class="spotify" href="${esc(s.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a></div><div class="unten"><button class="voll" id="pause">Anhalten</button></div>`);
 an('#pause',()=>anhalten(h));return}
 if(z==='fehler'){const a=h.fehler.art,b=anmeldeHilfe(a)||(a==='song'&&k.spiel?['Anderen Song ziehen',()=>SPIEL.anderer()]:['Erneut versuchen',()=>hoeren(k)]);
-seite(`${kopf(name)}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}${a==='geraet'?'<button id="anderes">Abspielgerät wählen</button>':''}${k.spiel?'':folge}</div>`);
+seite(`${kopf(name)}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}${a==='geraet'?'<button id="anderes">Abspielgerät wählen</button>':''}${k.spiel?SPIEL.beenden():folge}</div>`);
 if(b)an('#tun',b[1]);an('#anderes',geraete)}
 else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:h.um?'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.':'Wiedergabe antippen.',laeuft:'Der Song läuft.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
 const steht=z==='pause'||z==='ende',halt=z==='laeuft',wahl=z==='bereit'||z==='ende',knopf=halt||z==='bereit'||(z==='pause'&&!h.sensor)||z==='ende';
@@ -127,10 +127,12 @@ function lage(h,w){if(H!==h)return;if(w<-.85&&(h.z==='wartet'||h.z==='pause'))ab
 function abspielen(h){setze(h,'startet');const neu=!h.begonnen,vorn=h.vonVorn;h.vonVorn=false;
 tu(async()=>{if(H!==h||h.z!=='startet')return;if(neu||h.zuEnde){h.begonnen=true;h.zuEnde=false;await W.spiele(h.song);if(W.lautstaerkeMoeglich())await W.lautstaerke(laut).catch(e=>{if(e.art!=='geraet')throw e})}else{if(vorn)await W.neustart();await W.weiter()}
 if(H!==h)return;const bis=Date.now()+12000;clearInterval(h.uhr);let zu=false;h.uhr=setInterval(async()=>{if(zu)return;zu=true;try{const s=await W.stand();if(H!==h)return;
-if(h.z==='startet'){if(s.laeuft&&!s.fremd)setze(h,'laeuft');else if(Date.now()>bis)throw new Stoerung('dienst','Wiedergabe nicht möglich: Spotify hat den Song nicht gestartet.')}
-else if(h.z==='laeuft'){if(s.fremd||!s.laeuft){clearInterval(h.uhr);if(s.fremd)tu(()=>W.pause()).catch(()=>{});
-if(s.fremd||s.leer||s.sek<1||s.sek>=s.dauer-1.5){h.zuEnde=true;h.sek=h.dauer||h.song.dauer;if(h.sensor)Lage.f=null;h.sensor=undefined;Lage.aus();setze(h,'ende')}else{h.sek=s.sek;setze(h,'pause')}}
-else{h.sek=s.sek;h.dauer=s.dauer}}}catch(e){fehl(h,e)}finally{zu=false}},400)}).catch(e=>fehl(h,e))}
+if(h.z==='startet'){if(s.laeuft&&!s.fremd){h.gehoert=true;h.gut=Date.now();h.anders=0;h.sek=s.sek;h.dauer=s.dauer;setze(h,'laeuft')}else if(Date.now()>bis)throw new Stoerung('dienst','Wiedergabe nicht möglich: Spotify hat den Song nicht gestartet.')}
+/* Spotify meldet kurz nach dem Start mitunter einmalig „angehalten“, „lädt“ oder den vorigen Song. Fern vom Songende zählt das erst, wenn es 2 s anhält. */
+else if(h.z==='laeuft'){if(s.fremd||!s.laeuft){const amEnde=(h.sek||0)+(Date.now()-h.gut)/1000>=(h.dauer||h.song.dauer)-2.5;h.anders||=Date.now();if(!amEnde&&Date.now()-h.anders<2000)return;
+clearInterval(h.uhr);if(s.fremd)tu(()=>W.pause()).catch(()=>{});
+if(s.fremd||amEnde){h.zuEnde=true;h.sek=h.dauer||h.song.dauer;if(h.sensor)Lage.f=null;h.sensor=undefined;Lage.aus();setze(h,'ende')}else{if(!s.leer)h.sek=s.sek;setze(h,'pause')}}
+else{h.anders=0;h.gut=Date.now();h.sek=s.sek;h.dauer=s.dauer}}}catch(e){fehl(h,e)}finally{zu=false}},400)}).catch(e=>fehl(h,e))}
 function anhalten(h){clearInterval(h.uhr);setze(h,'pause');tu(()=>W.pause()).catch(e=>fehl(h,e))}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&H&&(H.z==='laeuft'||H.z==='startet'))anhalten(H)});
 
