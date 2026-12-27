@@ -27,12 +27,25 @@ const LINKS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3L2 12l9 9
 const kopf=(t,z)=>`<div class="kopf"><h3>${t}</h3><button id="zurueck">${z?LINKS:HAUS}<span>${z||'Startseite'}</span></button></div>`;
 const stoerung=e=>e instanceof Stoerung?e:(console.error(e),new Stoerung('dienst','Wiedergabe nicht möglich: In der App ist ein Fehler aufgetreten.'));
 
+/* Einführung: erscheint beim ersten Öffnen von selbst, danach über das Hauptmenü */
+const kaertchen=(j,f)=>`<li style="--f:${f}"><b>${j}</b><div class="bild">${SPIEL.KRANZ}<i></i>${SCHEIBE}</div></li>`,TELEFON=i=>`<svg viewBox="0 0 240 160" aria-hidden="true">${i}</svg>`;
+const SCHRITTE=[
+['Songs nach Jahr ordnen','Ein Song läuft und kommt nach seinem Erscheinungsjahr an die richtige Stelle der eigenen Zeitreihe. Wer zuerst 10 Karten hat, gewinnt.',()=>`<ol class="gewonnen">${kaertchen(1988,'#ff8a1f')}<li class="luecke"><b>?</b></li>${kaertchen(2012,'#52c76a')}</ol>`],
+['Mit oder ohne gedruckte Karten','„Karte scannen“ liest den QR-Code einer gedruckten Karte. „Ohne Karten spielen“ zieht die Songs selbst, für 1 bis 6 Personen.',()=>TELEFON('<g stroke="#161214" stroke-width="5" stroke-linejoin="round"><rect x="24" y="24" width="80" height="112" rx="8" fill="#ffc62e"/><path d="M24 104h80v24q0 8-8 8H32q-8 0-8-8z" fill="#161214"/><rect x="146" y="12" width="70" height="136" rx="12" fill="#161214"/></g><rect x="37" y="37" width="54" height="54" rx="4" fill="#fff"/><path d="M42 42h16v16H42zM70 42h16v16H70zM42 70h16v16H42zM64 64h8v8h-8zM76 68h10v6H76zM66 78h8v8h-8zM78 80h8v6h-8z" fill="#161214"/><path d="M47 47h6v6h-6zM75 47h6v6h-6zM47 75h6v6h-6z" fill="#fff"/><rect x="152" y="24" width="58" height="108" rx="4" fill="#fff7e8"/><g fill="none" stroke="#161214" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M160 62V52h10M192 52h10v10M202 92v10h-10M170 102h-10V92M168 77h26"/></g>')],
+['Song hören','Wiedergabe antippen und das Telefon mit dem Bildschirm nach unten ablegen, beim Anheben hält der Song an. Mit „Ohne Umdrehen“ läuft er auch bei sichtbarem Bildschirm; allein ist das voreingestellt.',()=>TELEFON('<g stroke="#161214" stroke-width="5" stroke-linejoin="round"><rect x="22" y="20" width="66" height="120" rx="12" fill="#161214"/><rect x="152" y="20" width="66" height="120" rx="12" fill="#fff7e8"/></g><rect x="28" y="32" width="54" height="94" rx="4" fill="#fff7e8"/><circle cx="55" cy="79" r="20" fill="#161214"/><path d="M49 68v22l18-11z" fill="#ffc62e"/><circle cx="168" cy="37" r="6" fill="#161214"/><path d="M100 66q20-18 38 0M140 52v16h-16" fill="none" stroke="#161214" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M174 104V82l22-5v22" fill="none" stroke="#161214" stroke-width="5" stroke-linejoin="round"/><circle cx="169" cy="104" r="6" fill="#161214"/><circle cx="191" cy="99" r="6" fill="#161214"/>')],
+['Einordnen und auflösen','Zuerst die vermutete Stelle in der Zeitreihe wählen, danach „Auflösen“ antippen. Die Karte dreht sich um und zeigt Jahr, Titel und Interpret.',()=>`<ol class="gewonnen">${kaertchen(1988,'#ff8a1f')}${kaertchen(1996,'#f2563f')}${kaertchen(2012,'#52c76a')}</ol>`],
+['Chips einsetzen','Ab 2 Personen erhält jede Person 2 Chips. 1 Chip überspringt den eigenen Song oder setzt im Zug einer anderen Person auf eine andere Stelle. Interpret und Titel nennen bringt 1 Chip.',()=>`<div class="gross">${SPIEL.CHIP.repeat(2)}</div>`],
+['Spotify verbinden','Die Songs kommen von Spotify. Zum Abspielen ist eine Anmeldung mit Spotify Premium nötig.',()=>`<div class="gross">${LOGO}</div>`]];
+function einfuehrung(i=0){beende();const l=W.angemeldet()?SCHRITTE.slice(0,-1):SCHRITTE,[t,x,b]=l[i],ende=i===l.length-1;merke('einfuehrung',1);
+seite(`${kopf('Einführung')}<div class="schau">${b()}</div><div class="schritt"><p class="klein">Schritt ${i+1} von ${l.length}</p><h2>${t}</h2><p>${x}</p></div><div class="unten paar"><button id="davor" ${i?'':'disabled'}>Zurück</button><button class="voll" id="danach">${ende?'Fertig':'Weiter'}</button></div>`);
+an('#zurueck',()=>start());an('#davor',()=>einfuehrung(i-1));an('#danach',()=>ende?start():einfuehrung(i+1))}
+
 /* Startseite */
 function start(fehler){beende();const an1=W.angemeldet(),g=W.geraet(),da=W.eingerichtet();
 seite(`<h1>Hip Hopster</h1>${fehler||!da?`<p class="meldung" role="status">${esc(fehler?fehler.message:'Spotify nicht verfügbar: Die Client-ID ist nicht eingetragen.')}</p>`:''}
-<div class="unten">${an1?`<button class="voll" id="scan">Karte scannen</button><button id="solo">${SPIEL.da()?'Spiel ohne Karten fortsetzen':'Ohne Karten spielen'}</button><button id="regeln">Spielregeln</button><button id="geraet">Abspielgerät: ${esc(g?g.name:'Dieses Gerät')}</button><button id="pruefen">Songs zuordnen (verrät Lösungen)</button><button id="liste">Playlist anlegen (verrät Lösungen)</button><button id="ab">Von Spotify abmelden</button>`
-:`<button class="voll" id="anmelden" ${da?'':'disabled'}>Mit Spotify anmelden</button><button id="regeln">Spielregeln</button>`}</div>`,'',true);
-an('#scan',scannen);an('#regeln',()=>{seite(`${kopf('Spielregeln')}<div class="regeln">${REGELN}</div>`);an('#zurueck',()=>start())});an('#solo',()=>SPIEL.start());an('#geraet',geraete);an('#pruefen',()=>zuordnen());an('#liste',()=>playlist());an('#ab',()=>{W.abmelden();start()});an('#anmelden',()=>W.anmelden())}
+<div class="unten">${an1?`<button class="voll" id="scan">Karte scannen</button><button id="solo">${SPIEL.da()?'Spiel ohne Karten fortsetzen':'Ohne Karten spielen'}</button><button id="einf">Einführung</button><button id="regeln">Spielregeln</button><button id="geraet">Abspielgerät: ${esc(g?g.name:'Dieses Gerät')}</button><button id="pruefen">Falsche Songs korrigieren (verrät Lösungen)</button><button id="liste">Playlist in Spotify anlegen (verrät Lösungen)</button><button id="ab">Von Spotify abmelden</button>`
+:`<button class="voll" id="anmelden" ${da?'':'disabled'}>Mit Spotify anmelden</button><button id="einf">Einführung</button><button id="regeln">Spielregeln</button>`}</div>`,'',true);
+an('#scan',scannen);an('#einf',()=>einfuehrung());an('#regeln',()=>{seite(`${kopf('Spielregeln')}<div class="regeln">${REGELN}</div>`);an('#zurueck',()=>start())});an('#solo',()=>SPIEL.start());an('#geraet',geraete);an('#pruefen',()=>zuordnen());an('#liste',()=>playlist());an('#ab',()=>{W.abmelden();start()});an('#anmelden',()=>W.anmelden())}
 
 /* Karte scannen */
 function scannen(){beende();seite(`${kopf('Karte scannen')}<div class="sucher"><video playsinline muted hidden></video><p id="lage">Kamera startet.</p></div>
@@ -58,32 +71,36 @@ addEventListener('deviceorientation',Lage._h);for(let i=0;i<10&&!Lage.da;i++)awa
 aus(){removeEventListener('deviceorientation',Lage._h);Lage.f=null;Lage.da=false;Lage.wert=null}};
 let wach=null;async function wachHalten(){try{wach=await navigator.wakeLock?.request('screen')}catch(e){}}
 
+/* Hören mit oder ohne Umdrehen: getrennt gemerkt für Karten, Gruppe und allein. Nur allein ist „Ohne Umdrehen“ voreingestellt. */
+const UM=k=>'umdrehen-'+(!k.spiel?'karten':SPIEL.allein()?'allein':'gruppe'),mitUm=k=>lies(UM(k),UM(k)!=='umdrehen-allein');
+const PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>';
 /* Song hören. Zustände: laden, bereit, wartet, zaehlt, startet, laeuft, pause, ende, fehler */
 let H=null;
 function beende(){if(!H)return;const h=H;H=null;clearInterval(h.uhr);clearTimeout(h.zaehl);Lage.aus();try{wach?.release()}catch(e){}wach=null;if(h.begonnen)tu(()=>W.pause()).catch(()=>{})}
 let kette=Promise.resolve();const tu=f=>{const p=kette.then(f);kette=p.catch(()=>{});return p};
-function hoeren(k){beende();const h=H={k,z:'laden',song:null,begonnen:false};zeigen();
+function hoeren(k){beende();const h=H={k,z:'laden',song:null,begonnen:false,um:mitUm(k)};zeigen();
 if(k.spiel)return SPIEL.laden(h);
 (async()=>{try{const id=await suchen(k,()=>H===h);if(H!==h)return;if(!id)throw new Stoerung('song',NICHT);h.song=await songLaden(k,id);if(H!==h)return;await W.vorbereiten();if(H===h&&h.z==='laden')setze(h,'bereit')}catch(e){fehl(h,e)}})()}
 function fehl(h,e){if(H!==h)return;h.fehler=stoerung(e);if(h.begonnen){h.begonnen=false;tu(()=>W.pause()).catch(()=>{})}clearInterval(h.uhr);clearTimeout(h.zaehl);
 if(h.fehler.art==='tippen'){h.sensor=undefined;Lage.aus();return setze(h,'bereit')}setze(h,'fehler')}
 function setze(h,z){if(H!==h||h.z===z)return;h.z=z;zeigen()}
 function zeigen(){const h=H,z=h.z,k=h.k,name=k.spiel?SPIEL.dran():'Song',folge=k.spiel?SPIEL.knoepfe(z!=='laden'):`<button class="${z==='fehler'?'':'voll'}" id="loesung">Auflösen</button><button id="weiter">Nächste Karte scannen</button>`;
-if(z==='laeuft'){const s=h.song;seite(`<div class="lauf">${s.bild?`<img alt="" src="${esc(s.bild)}">`:''}<div><h3>${esc(s.titel)}</h3><p>${esc(s.interpret)}</p></div><a class="spotify" href="${esc(s.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a></div><div class="unten"><button class="voll" id="pause">Anhalten</button></div>`);
+if(z==='laeuft'&&(h.um||h.daten)){const s=h.song;seite(`<div class="lauf">${s.bild?`<img alt="" src="${esc(s.bild)}">`:''}<div><h3>${esc(s.titel)}</h3><p>${esc(s.interpret)}</p></div><a class="spotify" href="${esc(s.adresse)}" target="_blank" rel="noopener">${LOGO}Auf Spotify öffnen</a></div><div class="unten"><button class="voll" id="pause">Anhalten</button></div>`);
 an('#pause',()=>anhalten(h));return}
 if(z==='fehler'){const a=h.fehler.art,b=a==='anmeldung'?['Mit Spotify anmelden',()=>W.anmelden()]:a==='premium'||a==='konto'?['Mit anderem Konto anmelden',()=>{W.abmelden();W.anmelden()}]:a==='song'&&k.spiel?['Anderen Song ziehen',()=>SPIEL.anderer()]:['Erneut versuchen',()=>hoeren(k)];
 seite(`${kopf(name)}<p class="meldung" role="status">${esc(h.fehler.message)}</p><div class="unten">${b?`<button class="voll" id="tun">${b[0]}</button>`:''}${a==='geraet'?'<button id="anderes">Abspielgerät wählen</button>':''}${k.spiel?'':folge}</div>`);
 if(b)an('#tun',b[1]);an('#anderes',geraete)}
-else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
-const steht=z==='pause'||z==='ende',knopf=z==='bereit'||(z==='pause'&&!h.sensor)||z==='ende';
-seite(`${kopf(name)}<div class="platte ${z==='startet'?'dreht':''}">${SCHEIBE}<button id="spiel" aria-label="Wiedergabe" ${knopf?'':'disabled'}>${z==='zaehlt'?`<b>${h.rest}</b>`:PLAY}</button></div><p class="mitte" role="status">${esc(T)}</p>
+else{const T={laden:'Song wird geladen.',bereit:h.fehler?h.fehler.message:h.um?'Wiedergabe antippen, danach das Telefon mit dem Bildschirm nach unten ablegen.':'Wiedergabe antippen.',laeuft:'Der Song läuft.',wartet:'Der Song beginnt, sobald das Telefon mit dem Bildschirm nach unten liegt.',zaehlt:'Das Telefon jetzt mit dem Bildschirm nach unten ablegen.',startet:'Der Song beginnt.',pause:h.sensor?'Angehalten. Der Song läuft weiter, sobald das Telefon umgedreht und abgelegt ist.':'Angehalten.',ende:'Der Song ist zu Ende.'}[z];
+const steht=z==='pause'||z==='ende',halt=z==='laeuft',wahl=z==='bereit'||z==='ende',knopf=halt||z==='bereit'||(z==='pause'&&!h.sensor)||z==='ende';
+seite(`${kopf(name)}<div class="platte ${z==='startet'||halt?'dreht':''}">${SCHEIBE}<button id="spiel" aria-label="${halt?'Anhalten':'Wiedergabe'}" ${knopf?'':'disabled'}>${z==='zaehlt'?`<b>${h.rest}</b>`:halt?PAUSE:PLAY}</button></div><p class="mitte" role="status">${esc(T)}</p>
 ${steht?`<div class="zeit"><span>Gespielt</span><span>${zeit(h.sek||0)} von ${zeit(h.dauer||h.song.dauer)}</span></div>`:''}
-<div class="unten">${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}${folge}</div>`);
-an('#spiel',()=>antippen(h));an('#neu',()=>{h.vonVorn=true;h.sek=0;if(h.sensor)zeigen();else antippen(h)});
+${wahl?`<div class="paar" role="group" aria-label="Telefon beim Hören">${[[true,'Mit Umdrehen'],[false,'Ohne Umdrehen']].map(([w,t])=>`<button data-um="${w}" class="${h.um===w?'voll':''}" aria-pressed="${h.um===w}">${t}</button>`).join('')}</div>`:''}
+<div class="unten">${halt?'<button id="daten">Songdaten zeigen (verrät Lösung)</button>':''}${z==='pause'?'<button id="neu">Neu starten</button>':''}${(steht||z==='bereit')&&W.lautstaerkeMoeglich()?`<label class="regler">Lautstärke<input type="range" id="laut" min="0" max="100" value="${Math.round(laut*100)}"></label>`:''}${folge}</div>`);
+an('#spiel',()=>halt?anhalten(h):antippen(h));an('#daten',()=>{h.daten=true;zeigen()});m.querySelectorAll('[data-um]').forEach(b=>b.onclick=()=>{h.um=b.dataset.um==='true';merke(UM(k),h.um);zeigen()});an('#neu',()=>{h.vonVorn=true;h.sek=0;if(h.sensor)zeigen();else antippen(h)});
 const r=$('#laut');if(r)r.onchange=()=>{laut=r.value/100;merke('lautstaerke',laut);if(h.begonnen)tu(()=>W.lautstaerke(laut)).catch(e=>fehl(h,e))}}
 an('#zurueck',()=>start());an('#loesung',()=>loesung(k,h.song));an('#weiter',scannen);if(k.spiel)SPIEL.verbinde(h)}
 /* Ein Antippen erlaubt Ton und Lagesensor; beides muss vor dem ersten await geschehen. */
-function antippen(h){W.antippen();const s=h.sensor===undefined?Lage.an():Promise.resolve(h.sensor);h.fehler=null;if(h.z==='ende')h.vonVorn=true;wachHalten();
+function antippen(h){W.antippen();h.daten=false;if(!h.um){h.fehler=null;h.sensor=undefined;if(h.z==='ende')h.vonVorn=true;wachHalten();return abspielen(h)}const s=h.sensor===undefined?Lage.an():Promise.resolve(h.sensor);h.fehler=null;if(h.z==='ende')h.vonVorn=true;wachHalten();
 s.then(ok=>{if(H!==h)return;h.sensor=ok;if(ok){Lage.f=w=>lage(h,w);setze(h,'wartet');lage(h,Lage.wert)}else{h.rest=5;h.z='zaehlt';zeigen();const t=()=>{if(H!==h)return;if(--h.rest<1)return abspielen(h);zeigen();h.zaehl=setTimeout(t,1000)};h.zaehl=setTimeout(t,1000)}})}
 function lage(h,w){if(H!==h)return;if(w<-.85&&(h.z==='wartet'||h.z==='pause'))abspielen(h);else if(w>-.5&&(h.z==='laeuft'||h.z==='startet'))anhalten(h)}
 function abspielen(h){setze(h,'startet');const neu=!h.begonnen,vorn=h.vonVorn;h.vonVorn=false;
@@ -107,9 +124,9 @@ let l,f;try{l=await W.geraete()}catch(e){f=stoerung(e)}if(ich!==lauf)return;cons
 seite(`${kopf('Abspielgerät')}${f?`<p class="meldung" role="status">${esc(f.message)}</p>`:''}<ul><li><button data-i="-1" aria-pressed="${!w}" class="${w?'':'voll'}">Dieses Gerät</button></li>${(l||[]).map((g,i)=>`<li><button data-i="${i}" aria-pressed="${w?.id===g.id}" class="${w?.id===g.id?'voll':''}" ${g.frei?'':'disabled'}>${esc(g.name)}</button></li>`).join('')}</ul>${f?'':`<p class="klein">${l.length?'Andere Geräte zeigen den Song in der Spotify-App an.':'Kein weiteres Gerät verfügbar: Die Spotify-App ist auf keinem anderen Gerät geöffnet.'}</p>`}<div class="unten"><button id="neu">${f?.art==='anmeldung'?'Mit Spotify anmelden':'Erneut suchen'}</button></div>`);
 an('#zurueck',()=>start());an('#neu',f?.art==='anmeldung'?()=>W.anmelden():geraete);m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{W.waehle(+b.dataset.i<0?null:l[b.dataset.i]);start()})}
 
-/* Songs zuordnen: Liste aller Songs, gesucht wird erst beim Antippen eines Songs */
+/* Falsche Songs korrigieren: Liste aller Songs, gesucht wird erst beim Antippen eines Songs */
 const LISTE=Object.values(LIED).sort((a,b)=>a.jahr-b.jahr||a.nr-b.nr);
-function zuordnen(zu){beende();seite(`${kopf('Songs zuordnen')}<ul>${LISTE.map(k=>`<li><button class="wahl" data-k="${k.id}"><span class="scheibchen">${ZEICHNUNG(k.nr)}</span><span class="klein"><b>${esc(k.titel)}</b>${esc(k.interpret)}, ${k.jahr}${kennung(k)?'<br>Fassung gewählt':''}</span></button></li>`).join('')}</ul><div class="unten"><button id="kopie">Zuordnung kopieren</button><textarea hidden readonly aria-label="Zuordnung"></textarea></div>`);
+function zuordnen(zu){beende();seite(`${kopf('Falsche Songs korrigieren')}<ul>${LISTE.map(k=>`<li><button class="wahl" data-k="${k.id}"><span class="scheibchen">${ZEICHNUNG(k.nr)}</span><span class="klein"><b>${esc(k.titel)}</b>${esc(k.interpret)}, ${k.jahr}${kennung(k)?'<br>Fassung gewählt':''}</span></button></li>`).join('')}</ul><div class="unten"><button id="kopie">Zuordnung kopieren</button><textarea hidden readonly aria-label="Zuordnung"></textarea></div>`);
 an('#zurueck',()=>start());an('#kopie',async()=>{const t=LISTE.map(k=>`${k.id} ${kennung(k)||fund[ort(k)]||'offen'} ${zuordnung[k.id]?.nichtJugendfrei?'nicht jugendfrei':''}`.trim()).join('\n');try{await navigator.clipboard.writeText(t);$('#kopie').textContent='Zuordnung kopiert'}catch(e){const a=$('textarea');a.hidden=false;a.value=t;a.focus();a.select()}});
 m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>fassungen(LIED[STAPEL.codes[b.dataset.k]]));if(typeof zu==='string')$(`[data-k="${zu}"]`).scrollIntoView({block:'center'})}
 async function fassungen(k){const rahmen=t=>seite(`${kopf('Fassung wählen','Alle Songs')}<div><h3>${esc(k.titel)}</h3><p>${esc(k.interpret)}, ${k.jahr}</p></div>${t}`),zurueck=()=>an('#zurueck',()=>zuordnen(k.id));
@@ -137,4 +154,4 @@ if(!P.liste){P.liste=await geduldig(()=>W.neuePlaylist(PLAYLIST.name));sicher()}
 if(ich!==lauf)return;await geduldig(()=>W.fuellePlaylist(P.liste.id,u));if(ich!==lauf)return;P.fertig=true;sicher();playlist()}
 catch(e){if(ich!==lauf)return;if(e.art==='song')P={gefunden:{}};playlist(stoerung(e))}}
 
-addEventListener('DOMContentLoaded',()=>W.rueckkehr().then(()=>start(),e=>start(stoerung(e))));
+addEventListener('DOMContentLoaded',()=>W.rueckkehr().then(()=>lies('einfuehrung',0)?start():einfuehrung(),e=>start(stoerung(e))));

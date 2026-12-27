@@ -81,4 +81,4 @@ an('#zurueck',()=>start());an('#weiter',()=>{if(ende)return schluss();S.erg=null
 
 function schluss(){beende();const h=Math.max(...S.p.map(p=>p.k.length)),erste=S.p.filter(p=>p.k.length===h),t=solo()?h>=ZIEL?'Ziel erreicht':S.fehler>=FEHLER?'Fehlergrenze erreicht':'Alle Songs gespielt':erste.length>1?`Gleichstand: ${erste.map(p=>p.n).join(', ')}`:`${erste[0].n} gewinnt`;
 seite(`${kopf('Spielende')}<h2>${esc(t)}</h2>${erste.map(p=>(erste.length>1?`<h3>${esc(p.n)}</h3>`:'')+gewonnen(p)).join('')}${stand()}<div class="unten"><button class="voll" id="neu">Neues Spiel</button></div>`,'',true);S=null;sicher();an('#zurueck',()=>start());an('#neu',wahl)}
-return{da:()=>!!S,start:()=>!S?wahl():S.erg?ergebnis():S.wahl.length?ordnen():zug(),laden,spielkarte,umdrehen,anderer:neuesLied,dran,knoepfe,verbinde,_s:()=>S}})();
+return{KRANZ,CHIP,allein:solo,da:()=>!!S,start:()=>!S?wahl():S.erg?ergebnis():S.wahl.length?ordnen():zug(),laden,spielkarte,umdrehen,anderer:neuesLied,dran,knoepfe,verbinde,_s:()=>S}})();
