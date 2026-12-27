@@ -27,7 +27,7 @@ const stand=()=>`<ul class="stand">${S.p.map((p,i)=>`<li ${i===S.dran?'aria-curr
 
 /* Personen festlegen */
 function wahl(){beende();let namen=lies('spiel-namen',[]),n=Math.min(PERSONEN,Math.max(1,namen.length||2));const enden={allein:{endlos:false,max:FEHLER},gruppe:{endlos:false,max:0},...lies('spiel-ende',{})},nur={...ALLE,...lies('spiel-songs',{})},ende=()=>enden[n>1?'gruppe':'allein'];
-seite(`${kopf('Ohne Karten spielen')}<p id="regel"></p><div class="feld"><h3 id="wieviele">Personen</h3><div class="zahlen" role="group" aria-labelledby="wieviele">${Array.from({length:PERSONEN},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div></div><div class="feld" id="namen"></div>
+seite(`${kopf('Spielen')}<p id="regel"></p><div class="feld"><h3 id="wieviele">Personen</h3><div class="zahlen" role="group" aria-labelledby="wieviele">${Array.from({length:PERSONEN},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div></div><div class="feld" id="namen"></div>
 <section><h2>Spielende</h2><div class="paar" role="group" aria-label="Ziel"><button data-endlos="false">${karten(ZIEL)}</button><button data-endlos="true">Endlos</button></div>
 <label class="feld"><h3 id="grenze"></h3><select id="max">${Array.from({length:FEHLER_MAX},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}<option value="0">Keine Grenze</option></select></label></section>
 <section><h2>Songs</h2><div class="feld"><h3 id="spr">Sprache</h3><div class="drei" role="group" aria-labelledby="spr">${[['','Alle'],['de','Deutsch'],['andere','Andere']].map(([w,t])=>`<button data-sprache="${w}">${t}</button>`).join('')}</div></div>
@@ -59,7 +59,7 @@ const mal=h=>{const z=h?.z,f=h?.fehler&&(z==='fehler'||z==='bereit'),hilfe=z==='
 const [bild,t,tut]=hilfe?['',...hilfe]:z==='laeuft'?[PAUSE,'Anhalten',()=>anhalten(h)]:z==='pause'?[PLAY,'Weiter abspielen',()=>antippen(h)]:[PLAY,'Song abspielen',()=>nachhoeren(lied[n],mal)];
 b.innerHTML=`${bild}<span>${t}</span>`;b.onclick=tut;b.disabled=z==='laden'||z==='startet';l.className=f?'meldung':'mitte';l.hidden=!h;l.textContent=!h?'':f?h.fehler.message:{laden:'Song wird geladen.',startet:'Der Song beginnt.',laeuft:'Der Song läuft.',pause:'Angehalten.',ende:'Der Song ist zu Ende.'}[z]||'';
 a.hidden=!h?.song;if(h?.song)a.href=h.song.adresse};mal()}
-const dran=()=>solo()?'Ohne Karten spielen':esc(ich().n)+' ist dran';
+const dran=()=>solo()?'Spielen':esc(ich().n)+' ist dran';
 const hoer=()=>hoeren({...lied[S.lied],spiel:true});
 
 /* Song suchen: Findet Spotify keine sichere Originalfassung, wird der nächste Song gezogen. */

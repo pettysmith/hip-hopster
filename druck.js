@@ -1,0 +1,3 @@
+'use strict';
+/* Druckdateien in druck/: Seiten und Größe in MB. Erzeugt mit werkzeuge/druckseite.py. */
+const DRUCK={"Chips-Farbig-Beidseitig-A4": [2, 0.0], "Chips-Farbig-Falten-A4": [1, 0.0], "Chips-Schwarz-weiss-Beidseitig-A4": [2, 0.0], "Chips-Schwarz-weiss-Falten-A4": [1, 0.0], "Druckerei-Chips": [30, 0.6], "Druckerei-Rueckseiten": [158, 11.4], "Druckerei-Vorderseiten": [158, 3.2], "Karten-Farbig-Beidseitig-A4": [36, 1.8], "Karten-Farbig-Falten-A4": [40, 2.5], "Karten-Farbsparend-Beidseitig-A4": [36, 1.3], "Karten-Farbsparend-Falten-A4": [40, 1.8], "Karten-Schwarz-weiss-Beidseitig-A4": [36, 1.3], "Karten-Schwarz-weiss-Falten-A4": [40, 1.8], "Spielregeln-A4": [1, 0.1]};
